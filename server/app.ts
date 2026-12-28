@@ -5,10 +5,16 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { z } from "zod";
 import type { ListingRepository } from "./repository.ts";
-import type { ListingSource, SortOption, TransactionType } from "./types.ts";
+import type {
+  ListingSource,
+  PropertyType,
+  SortOption,
+  TransactionType,
+} from "./types.ts";
 
 const sourceEnum = z.enum(["zap", "olx", "vivareal", "chavesnamao"]);
 const txEnum = z.enum(["sale", "rent"]);
+const propertyTypeEnum = z.enum(["house", "apartment", "kitnet", "other"]);
 const sortEnum = z.enum([
   "recent",
   "price_asc",
@@ -27,6 +33,7 @@ const rawListingSchema = z
     canonicalUrl: z.string().optional(),
     link: z.string().optional(),
     originalUrl: z.string().optional(),
+    propertyType: propertyTypeEnum.nullable().optional(),
     title: z.string().optional(),
     address: z.string().optional(),
     addressRaw: z.string().optional(),
@@ -140,11 +147,16 @@ export function createApp(
 
   app.get("/api/listings", (c) => {
     const txRaw = c.req.query("transactionType");
+    const ptRaw = c.req.query("propertyType");
     const sourceRaw = c.req.query("source");
     const sortRaw = c.req.query("sort");
 
     const transactionType: TransactionType | undefined =
       txRaw === "sale" || txRaw === "rent" ? txRaw : undefined;
+    const propertyType: PropertyType | undefined =
+      propertyTypeEnum.safeParse(ptRaw).success
+        ? (ptRaw as PropertyType)
+        : undefined;
     const source: ListingSource | undefined = sourceEnum.safeParse(sourceRaw).success
       ? (sourceRaw as ListingSource)
       : undefined;
@@ -154,6 +166,7 @@ export function createApp(
 
     const response = repository.queryListings({
       transactionType,
+      propertyType,
       source,
       minPrice: parseOptionalNumber(c.req.query("minPrice")),
       maxPrice: parseOptionalNumber(c.req.query("maxPrice")),

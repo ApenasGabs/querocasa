@@ -1,5 +1,6 @@
 export type ListingSource = "zap" | "olx" | "vivareal" | "chavesnamao";
 export type TransactionType = "sale" | "rent";
+export type PropertyType = "house" | "apartment" | "kitnet" | "other";
 export type ListingStatus = "active" | "removed";
 export type SortOption =
   | "recent"
@@ -12,6 +13,7 @@ export interface RawListingInput {
   canonicalUrl?: string;
   link?: string;
   originalUrl?: string;
+  propertyType?: PropertyType | null;
   title?: string;
   address?: string;
   addressRaw?: string;
@@ -42,6 +44,7 @@ export interface RawListingInput {
 export interface NormalizedListing {
   source: ListingSource;
   transactionType: TransactionType;
+  propertyType: PropertyType;
   canonicalUrl: string;
   originalUrl: string;
   fingerprint: string;
@@ -72,6 +75,7 @@ export interface ListingRecord {
   id: string;
   source: ListingSource;
   transactionType: TransactionType;
+  propertyType: PropertyType;
   canonicalUrl: string;
   originalUrl: string;
   fingerprint: string;
@@ -101,6 +105,7 @@ export interface ListingRecord {
 
 export interface ListingQueryFilters {
   transactionType?: TransactionType;
+  propertyType?: PropertyType;
   source?: ListingSource;
   minPrice?: number;
   maxPrice?: number;

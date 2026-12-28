@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type {
   ListingSource,
   NormalizedListing,
+  PropertyType,
   RawListingInput,
   TransactionType,
 } from "./types.ts";
@@ -281,6 +282,44 @@ export function buildSearchTextNorm(parts: {
   );
 }
 
+const VALID_PROPERTY_TYPES = new Set<PropertyType>([
+  "house",
+  "apartment",
+  "kitnet",
+  "other",
+]);
+
+export function inferPropertyType(input: {
+  propertyType?: string | null;
+  title?: string | null;
+  canonicalUrl?: string | null;
+  addressRaw?: string | null;
+}): PropertyType {
+  const explicit = input.propertyType?.trim().toLowerCase() as
+    | PropertyType
+    | undefined;
+  if (explicit && VALID_PROPERTY_TYPES.has(explicit)) {
+    return explicit;
+  }
+
+  const haystack = normalizeText(
+    [input.title, input.canonicalUrl, input.addressRaw]
+      .filter(Boolean)
+      .join(" ")
+  );
+
+  if (/\b(kitnet|kitinete|quitinete|conjugado|studio|loft|flat)\b/.test(haystack)) {
+    return "kitnet";
+  }
+  if (/\b(apartamento|apto|ap|cobertura|edificio|ed)\b/.test(haystack)) {
+    return "apartment";
+  }
+  if (/\b(casa|sobrado|village|vilage|residencia)\b/.test(haystack)) {
+    return "house";
+  }
+  return "other";
+}
+
 export function normalizeListingInput(
   source: ListingSource,
   transactionType: TransactionType,
@@ -385,9 +424,17 @@ export function normalizeListingInput(
   const street = input.street?.trim() || null;
   const neighborhood = neighborhoodRaw || null;
 
+  const propertyType = inferPropertyType({
+    propertyType: input.propertyType,
+    title,
+    canonicalUrl,
+    addressRaw,
+  });
+
   return {
     source,
     transactionType,
+    propertyType,
     canonicalUrl,
     originalUrl: originalUrl || canonicalUrl,
     fingerprint: buildFingerprint({

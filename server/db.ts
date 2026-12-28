@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
   buildSearchTextNorm,
+  inferPropertyType,
   isValidCampinasCoord,
   normalizeText,
 } from "./normalizer.ts";
@@ -29,6 +30,7 @@ export function openDatabase(dbPath: string): DatabaseSync {
       id TEXT PRIMARY KEY,
       source TEXT NOT NULL,
       transaction_type TEXT NOT NULL,
+      property_type TEXT NOT NULL DEFAULT 'house',
       canonical_url TEXT NOT NULL,
       original_url TEXT NOT NULL,
       fingerprint TEXT NOT NULL,
@@ -110,8 +112,50 @@ export function openDatabase(dbPath: string): DatabaseSync {
   `);
 
   migrateSearchTextNorm(db);
+  migratePropertyType(db);
   seedNeighborhoods(db);
   return db;
+}
+
+function migratePropertyType(db: DatabaseSync): void {
+  const cols = db.prepare("PRAGMA table_info(listings)").all();
+  const hasCol = cols.some((c) => c.name === "property_type");
+  if (!hasCol) {
+    db.exec(
+      "ALTER TABLE listings ADD COLUMN property_type TEXT NOT NULL DEFAULT 'house';"
+    );
+  }
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_listings_property_type
+      ON listings (transaction_type, status, property_type);
+  `);
+  const rows = db
+    .prepare(
+      "SELECT id, property_type, title, canonical_url, address_raw FROM listings"
+    )
+    .all();
+  const update = db.prepare(
+    "UPDATE listings SET property_type = ? WHERE id = ?"
+  );
+  db.exec("BEGIN;");
+  try {
+    for (const row of rows) {
+      const current = String(row.property_type || "house");
+      if (current !== "house") continue;
+      const inferred = inferPropertyType({
+        title: row.title ? String(row.title) : null,
+        canonicalUrl: row.canonical_url ? String(row.canonical_url) : null,
+        addressRaw: row.address_raw ? String(row.address_raw) : null,
+      });
+      if (inferred === "apartment" || inferred === "kitnet") {
+        update.run(inferred, String(row.id));
+      }
+    }
+    db.exec("COMMIT;");
+  } catch (err) {
+    db.exec("ROLLBACK;");
+    throw err;
+  }
 }
 
 function migrateSearchTextNorm(db: DatabaseSync): void {

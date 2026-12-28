@@ -4,6 +4,7 @@ import {
   ListingFilters,
   ListingSource,
   LocationOption,
+  PropertyType,
   SortOption,
 } from "../../services/dataService";
 import Navbar from "../Navbar/Navbar";
@@ -95,6 +96,23 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
       />
     </div>,
     <select
+      key="propertyType"
+      className="select select-bordered select-sm"
+      value={draft.propertyType ?? ""}
+      onChange={(e) => {
+        const propertyType = e.target.value as PropertyType | "";
+        setDraft((prev) => ({ ...prev, propertyType }));
+        applyDraft({ propertyType });
+      }}
+      aria-label="Tipo de imóvel"
+    >
+      <option value="">Todos os tipos</option>
+      <option value="house">Casa</option>
+      <option value="apartment">Apartamento</option>
+      <option value="kitnet">Kitnet / Studio</option>
+      <option value="other">Outros</option>
+    </select>,
+    <select
       key="rooms"
       className="select select-bordered select-sm"
       value={draft.rooms ?? ""}
@@ -110,6 +128,23 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
       <option value="2">2+ quartos</option>
       <option value="3">3+ quartos</option>
       <option value="4">4+ quartos</option>
+    </select>,
+    <select
+      key="parking"
+      className="select select-bordered select-sm"
+      value={draft.parking ?? ""}
+      onChange={(e) => {
+        const parking = parseOptionalInt(e.target.value);
+        setDraft((prev) => ({ ...prev, parking }));
+        applyDraft({ parking });
+      }}
+      aria-label="Mínimo de vagas de garagem"
+    >
+      <option value="">Garagem</option>
+      <option value="1">1+ vaga</option>
+      <option value="2">2+ vagas</option>
+      <option value="3">3+ vagas</option>
+      <option value="4">4+ vagas</option>
     </select>,
     <select
       key="distance"

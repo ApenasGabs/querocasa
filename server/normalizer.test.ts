@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   extractNeighborhood,
+  inferPropertyType,
   normalizeListingInput,
   normalizeText,
   parseAreaM2,
@@ -93,5 +94,23 @@ describe("normalizer", () => {
         price: "300000",
       })
     ).toBeNull();
+  });
+
+  it("infers property types (house, apartment, kitnet, other)", () => {
+    expect(
+      inferPropertyType({ title: "Apartamento 65m² no Taquaral" })
+    ).toBe("apartment");
+    expect(
+      inferPropertyType({ title: "Kitnet mobiliada perto da Unicamp" })
+    ).toBe("kitnet");
+    expect(
+      inferPropertyType({ title: "Studio compacto no Cambuí" })
+    ).toBe("kitnet");
+    expect(
+      inferPropertyType({ title: "Casa com 3 quartos e quintal" })
+    ).toBe("house");
+    expect(
+      inferPropertyType({ propertyType: "apartment", title: "Imóvel amplo" })
+    ).toBe("apartment");
   });
 });
