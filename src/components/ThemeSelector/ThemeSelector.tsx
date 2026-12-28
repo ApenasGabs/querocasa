@@ -1,85 +1,105 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+
+const THEME_LIST = [
+  "light",
+  "dark",
+  "cupcake",
+  "bumblebee",
+  "emerald",
+  "corporate",
+  "synthwave",
+  "retro",
+  "cyberpunk",
+  "valentine",
+  "halloween",
+  "garden",
+  "forest",
+  "aqua",
+  "lofi",
+  "pastel",
+  "fantasy",
+  "wireframe",
+  "black",
+  "luxury",
+  "dracula",
+  "cmyk",
+  "autumn",
+  "business",
+  "acid",
+  "lemonade",
+  "night",
+  "coffee",
+  "winter",
+  "dim",
+  "nord",
+  "sunset",
+];
 
 const ThemeSelector = () => {
-  const setTheme = (theme: string) => {
-    document.documentElement.className = theme;
+  const [open, setOpen] = useState(false);
+  const [currentTheme, setCurrentTheme] = useState("light");
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const applyTheme = (theme: string) => {
+    document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("theme", theme);
+    setCurrentTheme(theme);
+    setOpen(false);
   };
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem("theme");
-    if (savedTheme) {
-      setTheme(savedTheme);
+    const saved = localStorage.getItem("theme");
+    if (saved && THEME_LIST.includes(saved)) {
+      document.documentElement.setAttribute("data-theme", saved);
+      setCurrentTheme(saved);
     }
   }, []);
 
-  const ThemeList = [
-    "light",
-    "dark",
-    "cupcake",
-    "bumblebee",
-    "emerald",
-    "corporate",
-    "synthwave",
-    "retro",
-    "cyberpunk",
-    "valentine",
-    "halloween",
-    "garden",
-    "forest",
-    "aqua",
-    "lofi",
-    "pastel",
-    "fantasy",
-    "wireframe",
-    "black",
-    "luxury",
-    "dracula",
-    "cmyk",
-    "autumn",
-    "business",
-    "acid",
-    "lemonade",
-    "night",
-    "coffee",
-    "winter",
-    "dim",
-    "nord",
-    "sunset",
-  ];
-
-  const ThemeOptions = ThemeList.map((theme) => (
-    <li key={theme}>
-      <input
-        type="radio"
-        name="theme-dropdown"
-        className="theme-controller btn btn-sm btn-block btn-ghost justify-start"
-        aria-label={theme.charAt(0).toUpperCase() + theme.slice(1)}
-        value={theme}
-        onClick={() => setTheme(theme)}
-      />
-    </li>
-  ));
+  useEffect(() => {
+    if (!open) return;
+    const onClickOutside = (e: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onClickOutside);
+    return () => document.removeEventListener("mousedown", onClickOutside);
+  }, [open]);
 
   return (
-    <div className="text-xl">
-      <div className="drawer drawer-end">
-        <input id="theme-drawer" type="checkbox" className="drawer-toggle" />
-        <div className="drawer-content">
-          <label
-            htmlFor="theme-drawer"
-            className="btn btn-sm btn-ghost text-xl"
-          >
-            Temas
-          </label>
-        </div>
-        <div className="drawer-side z-[1]">
-          <label htmlFor="theme-drawer" className="drawer-overlay"></label>
-          <ul className="menu bg-base-200 text-base-content min-h-full w-80 p-4 pt-10">
-            {ThemeOptions}
-          </ul>
-        </div>
-      </div>
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        className="btn btn-sm btn-ghost"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+      >
+        Temas
+      </button>
+      {open && (
+        <ul
+          role="menu"
+          className="menu bg-base-200 text-base-content rounded-box shadow-xl absolute right-0 top-full mt-2 w-48 max-h-80 overflow-y-auto flex-nowrap z-50 p-2"
+        >
+          {THEME_LIST.map((theme) => (
+            <li key={theme}>
+              <button
+                type="button"
+                className={`btn btn-sm btn-ghost justify-start ${
+                  currentTheme === theme ? "btn-active" : ""
+                }`}
+                onClick={() => applyTheme(theme)}
+              >
+                {theme.charAt(0).toUpperCase() + theme.slice(1)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 };

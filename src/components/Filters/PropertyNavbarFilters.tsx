@@ -1,143 +1,191 @@
-import { ChangeEvent, useReducer, useState } from "react";
-import FilterActions from "../FilterActions/FilterActions";
-import FilterDropdown from "../FilterDropdown/FilterDropdown";
-import Navbar from "../Navbar/Navbar";
-import { FilterAction, Filters } from "./PropertyFilters.types";
+import React, { useEffect, useState } from "react";
 import {
-  filterListProps,
-  PropertyNavbarFiltersProps,
-} from "./PropertyNavbarFilters.types";
+  fetchGeoLocations,
+  ListingFilters,
+  ListingSource,
+  LocationOption,
+  SortOption,
+} from "../../services/dataService";
+import Navbar from "../Navbar/Navbar";
+import { PropertyNavbarFiltersProps } from "./PropertyNavbarFilters.types";
 
-const filterObjects: filterListProps[] = [
-  {
-    label: "Faixa de Preço",
-    type: "range",
-    propName: "priceRange",
-    placeholder: ["Min", "Max"],
-  },
-  {
-    label: "Tamanho do Imóvel (m²)",
-    type: "number",
-    propName: "floorSize",
-    placeholder: "Tamanho",
-  },
-  {
-    label: "Quartos",
-    type: "number",
-    propName: "numberOfRooms",
-    placeholder: "Quartos",
-  },
-  {
-    label: "Banheiros",
-    type: "number",
-    propName: "numberOfBathrooms",
-    placeholder: "Banheiros",
-  },
-  {
-    label: "Vagas de Garagem",
-    type: "number",
-    propName: "numberOfParkingSpaces",
-    placeholder: "Vagas",
-  },
-  {
-    label: "Endereço",
-    type: "text",
-    propName: "addressQuery",
-    placeholder: "Pesquisar por endereço",
-  },
-];
-
-const initialFilters: Filters = {
-  priceRange: { min: 0, max: 1000000 },
-  floorSize: 0,
-  numberOfRooms: 0,
-  numberOfBathrooms: 0,
-  numberOfParkingSpaces: 0,
-  addressQuery: "",
-  distances: [],
-};
-
-const PropertyNavbarFilters = ({
+const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
+  filters,
   onFilterChange,
+  onResetFilters,
   navbarEndButton,
-}: PropertyNavbarFiltersProps) => {
-  const [resetCounter, setResetCounter] = useState(0);
-  const [filters, dispatch] = useReducer(filterReducer, initialFilters);
+}) => {
+  const [draft, setDraft] = useState<ListingFilters>(filters);
+  const [locations, setLocations] = useState<LocationOption[]>([]);
 
-  function filterReducer(state: Filters, action: FilterAction): Filters {
-    switch (action.type) {
-      case "SET_PRICE_RANGE":
-        return {
-          ...state,
-          priceRange: {
-            ...state.priceRange,
-            [action.payload.name]: action.payload.value,
-          },
-        };
-      case "SET_FILTER":
-        return { ...state, [action.payload.name]: action.payload.value };
-      case "RESET_FILTERS":
-        return initialFilters;
-      default:
-        return state;
-    }
-  }
+  useEffect(() => {
+    setDraft(filters);
+  }, [filters]);
 
-  const handleInputChange = (
-    e: ChangeEvent<HTMLInputElement>,
-    key: keyof Filters
-  ) => {
-    const value = e.target.value;
-    if (key === "priceRange") {
-      dispatch({
-        type: "SET_PRICE_RANGE",
-        payload: {
-          name: e.target.name as "min" | "max",
-          value: parseInt(value, 10) || 0,
-        },
+  useEffect(() => {
+    fetchGeoLocations()
+      .then(setLocations)
+      .catch((err) => {
+        console.warn("Autocomplete de bairros indisponível:", err);
       });
-    } else {
-      dispatch({
-        type: "SET_FILTER",
-        payload: {
-          name: key,
-          value: key === "addressQuery" ? value : parseInt(value, 10) || 0,
-        },
-      });
-    }
+  }, []);
+
+  const parseOptionalInt = (raw: string): number | null => {
+    if (!raw.trim()) return null;
+    const n = Number.parseInt(raw, 10);
+    return Number.isFinite(n) && n > 0 ? n : null;
   };
 
-  const handleApplyFilters = () => {
-    onFilterChange(filters);
+  const applyDraft = (patch?: Partial<ListingFilters>) => {
+    onFilterChange({
+      ...draft,
+      ...patch,
+      page: 1,
+    });
   };
 
-  const handleResetFilters = () => {
-    setResetCounter((prev) => prev + 1);
+  const controls = [
+    <input
+      key="search"
+      type="text"
+      list="campinas-neighborhoods"
+      className="input input-bordered input-sm w-48 lg:w-56"
+      placeholder="Bairro ou endereço..."
+      value={draft.q}
+      onChange={(e) => setDraft((prev) => ({ ...prev, q: e.target.value }))}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") applyDraft();
+      }}
+      aria-label="Buscar por bairro ou endereço"
+    />,
+    <datalist key="datalist" id="campinas-neighborhoods">
+      {locations.map((loc) => (
+        <option key={loc.label} value={loc.label} />
+      ))}
+    </datalist>,
+    <div key="price" className="flex items-center gap-1">
+      <input
+        type="number"
+        min={0}
+        className="input input-bordered input-sm w-24"
+        placeholder="R$ mín"
+        value={draft.minPrice ?? ""}
+        onChange={(e) =>
+          setDraft((prev) => ({ ...prev, minPrice: parseOptionalInt(e.target.value) }))
+        }
+        onKeyDown={(e) => {
+          if (e.key === "Enter") applyDraft();
+        }}
+        aria-label="Preço mínimo"
+      />
+      <span className="text-xs opacity-60">–</span>
+      <input
+        type="number"
+        min={0}
+        className="input input-bordered input-sm w-24"
+        placeholder="R$ máx"
+        value={draft.maxPrice ?? ""}
+        onChange={(e) =>
+          setDraft((prev) => ({ ...prev, maxPrice: parseOptionalInt(e.target.value) }))
+        }
+        onKeyDown={(e) => {
+          if (e.key === "Enter") applyDraft();
+        }}
+        aria-label="Preço máximo"
+      />
+    </div>,
+    <select
+      key="rooms"
+      className="select select-bordered select-sm"
+      value={draft.rooms ?? ""}
+      onChange={(e) => {
+        const rooms = parseOptionalInt(e.target.value);
+        setDraft((prev) => ({ ...prev, rooms }));
+        applyDraft({ rooms });
+      }}
+      aria-label="Mínimo de quartos"
+    >
+      <option value="">Quartos</option>
+      <option value="1">1+ quarto</option>
+      <option value="2">2+ quartos</option>
+      <option value="3">3+ quartos</option>
+      <option value="4">4+ quartos</option>
+    </select>,
+    <select
+      key="distance"
+      className="select select-bordered select-sm"
+      value={draft.maxDistanceKm ?? ""}
+      onChange={(e) => {
+        const maxDistanceKm = parseOptionalInt(e.target.value);
+        setDraft((prev) => ({ ...prev, maxDistanceKm }));
+        applyDraft({ maxDistanceKm });
+      }}
+      aria-label="Distância máxima do centro"
+    >
+      <option value="">Distância</option>
+      <option value="5">Até 5 km</option>
+      <option value="10">Até 10 km</option>
+      <option value="15">Até 15 km</option>
+      <option value="20">Até 20 km</option>
+      <option value="30">Até 30 km</option>
+    </select>,
+    <select
+      key="source"
+      className="select select-bordered select-sm"
+      value={draft.source ?? ""}
+      onChange={(e) => {
+        const source = e.target.value as ListingSource | "";
+        setDraft((prev) => ({ ...prev, source }));
+        applyDraft({ source });
+      }}
+      aria-label="Fonte"
+    >
+      <option value="">Todos portais</option>
+      <option value="olx">OLX</option>
+      <option value="zap">ZAP</option>
+      <option value="vivareal">VivaReal</option>
+      <option value="chavesnamao">Chaves na Mão</option>
+    </select>,
+    <select
+      key="sort"
+      className="select select-bordered select-sm"
+      value={draft.sort}
+      onChange={(e) => {
+        const sort = e.target.value as SortOption;
+        setDraft((prev) => ({ ...prev, sort }));
+        applyDraft({ sort });
+      }}
+      aria-label="Ordenar por"
+    >
+      <option value="recent">Mais recentes</option>
+      <option value="price_asc">Menor preço</option>
+      <option value="price_desc">Maior preço</option>
+      <option value="price_m2_asc">Menor R$/m²</option>
+      <option value="distance_asc">Mais perto do centro</option>
+    </select>,
+    <button
+      key="apply"
+      type="button"
+      className="btn btn-primary btn-sm"
+      onClick={() => applyDraft()}
+    >
+      Filtrar
+    </button>,
+    <button
+      key="reset"
+      type="button"
+      className="btn btn-ghost btn-sm"
+      onClick={onResetFilters}
+    >
+      Limpar
+    </button>,
+  ];
 
-    dispatch({ type: "RESET_FILTERS" });
-    onFilterChange(initialFilters);
-  };
-
-  const CardFilterList = filterObjects.map((filter) => (
-    <FilterDropdown
-      key={filter.propName}
-      filter={filter}
-      filters={filters}
-      handleInputChange={handleInputChange}
-      handleApplyFilters={handleApplyFilters}
-      handleResetFilters={handleResetFilters}
-      resetCounter={resetCounter}
-    />
-  ));
-
-  CardFilterList.push(
-    <FilterActions key="filter-actions" onReset={handleResetFilters} />
-  );
   return (
     <Navbar
       navbarEndButton={navbarEndButton}
       removeHomeButton
-      links={CardFilterList}
+      links={controls}
     />
   );
 };

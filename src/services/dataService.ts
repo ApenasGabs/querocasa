@@ -1,70 +1,77 @@
-import axios from "axios";
+export type ListingSource = "zap" | "olx" | "vivareal" | "chavesnamao";
+export type TransactionType = "sale" | "rent";
+export type SortOption =
+  | "recent"
+  | "price_asc"
+  | "price_desc"
+  | "price_m2_asc"
+  | "distance_asc";
 
-export enum DescriptionFields {
-  FloorSize = "floorSize",
-  NumberOfRooms = "numberOfRooms",
-  NumberOfBathroomsTotal = "numberOfBathroomsTotal",
-  NumberOfParkingSpaces = "numberOfParkingSpaces",
-}
-
-export interface PropertyDescription {
-  [DescriptionFields.FloorSize]?: string;
-  [DescriptionFields.NumberOfRooms]?: string;
-  [DescriptionFields.NumberOfBathroomsTotal]?: string;
-  [DescriptionFields.NumberOfParkingSpaces]?: string;
-}
-
-export interface Property {
-  address: string;
-  description: PropertyDescription[];
-  images: string[];
-  link: string;
-  price: string;
-  coords: Coords;
+export interface Listing {
   id: string;
-  hasDuplicates?: boolean;
-  scrapedAt?: string;
-  elementId: string;
-}
-export interface Coords {
-  lat?: number;
-  lon?: number;
-  distanceToCenter?: number;
-  walkingDistanceToCenter?: number;
+  source: ListingSource;
+  transactionType: TransactionType;
+  canonicalUrl: string;
+  originalUrl: string;
+  fingerprint: string;
+  title: string | null;
+  addressRaw: string;
+  street: string | null;
+  neighborhood: string | null;
+  city: string;
+  state: string;
+  priceCents: number | null;
+  condoFeeCents: number | null;
+  iptuCents: number | null;
+  areaM2: number | null;
+  rooms: number | null;
+  bathrooms: number | null;
+  parkingSpaces: number | null;
+  images: string[];
+  lat: number | null;
+  lon: number | null;
+  distanceToCenterKm: number | null;
+  publishedAt: string | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  status: "active" | "removed";
+  previousPriceCents: number | null;
 }
 
-export interface Description {
-  floorSize: string;
-  numberOfRooms: string;
-  numberOfBathroomsTotal: string;
-  numberOfParkingSpaces?: string;
+export interface ListingFilters {
+  transactionType: TransactionType;
+  source?: ListingSource | "";
+  minPrice?: number | null;
+  maxPrice?: number | null;
+  minArea?: number | null;
+  rooms?: number | null;
+  bathrooms?: number | null;
+  parking?: number | null;
+  q: string;
+  maxDistanceKm?: number | null;
+  sort: SortOption;
+  page: number;
+  limit: number;
 }
 
-export interface DataPops {
-  olxResults: Property[];
-  zapResults: Property[];
+export interface ListingsResponse {
+  items: Listing[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  counts: {
+    sale: number;
+    rent: number;
+  };
+  sources: Record<string, number>;
+  lastUpdatedAt: string | null;
 }
-export const emptyData: DataPops = {
-  olxResults: [],
-  zapResults: [],
-};
-
-export const fetchDataFiles = async (): Promise<DataPops> => {
-  try {
-    const response = await axios.get<DataPops>("/api/results");
-    if (response.status !== 200) {
-      throw new Error("Failed to fetch data");
-    }
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching data:", error);
-    return emptyData;
-  }
-};
 
 export interface GeoLocation {
   lat: number;
   lon: number;
+  distanceToCenterKm?: number;
 }
 
 export interface GeoLocationsResponse {
@@ -76,43 +83,132 @@ export interface LocationOption {
   value: string;
 }
 
-export const fetchGeoLocations = async (): Promise<LocationOption[]> => {
-  const cached = localStorage.getItem("geolocations");
-  const cacheTimestamp = localStorage.getItem("geolocations_timestamp");
-  const oneWeek = 7 * 24 * 60 * 60 * 1000;
+export const defaultFilters = (
+  transactionType: TransactionType = "sale"
+): ListingFilters => ({
+  transactionType,
+  source: "",
+  minPrice: null,
+  maxPrice: null,
+  minArea: null,
+  rooms: null,
+  bathrooms: null,
+  parking: null,
+  q: "",
+  maxDistanceKm: null,
+  sort: "recent",
+  page: 1,
+  limit: 24,
+});
+
+export async function fetchListings(
+  filters: ListingFilters,
+  signal?: AbortSignal
+): Promise<ListingsResponse> {
+  const params = new URLSearchParams();
+  params.set("transactionType", filters.transactionType);
+  params.set("sort", filters.sort);
+  params.set("page", String(filters.page));
+  params.set("limit", String(filters.limit));
+  if (filters.source) params.set("source", filters.source);
+  if (filters.minPrice && filters.minPrice > 0) {
+    params.set("minPrice", String(filters.minPrice));
+  }
+  if (filters.maxPrice && filters.maxPrice > 0) {
+    params.set("maxPrice", String(filters.maxPrice));
+  }
+  if (filters.minArea && filters.minArea > 0) {
+    params.set("minArea", String(filters.minArea));
+  }
+  if (filters.rooms && filters.rooms > 0) {
+    params.set("rooms", String(filters.rooms));
+  }
+  if (filters.bathrooms && filters.bathrooms > 0) {
+    params.set("bathrooms", String(filters.bathrooms));
+  }
+  if (filters.parking && filters.parking > 0) {
+    params.set("parking", String(filters.parking));
+  }
+  if (filters.q.trim()) {
+    params.set("q", filters.q.trim());
+  }
+  if (filters.maxDistanceKm && filters.maxDistanceKm > 0) {
+    params.set("maxDistanceKm", String(filters.maxDistanceKm));
+  }
+
+  const response = await fetch(`/api/listings?${params.toString()}`, { signal });
+  if (!response.ok) {
+    throw new Error(`Falha ao buscar imóveis (HTTP ${response.status})`);
+  }
+  return (await response.json()) as ListingsResponse;
+}
+
+export async function fetchGeoLocations(): Promise<LocationOption[]> {
+  const cached = localStorage.getItem("querocasa_geolocations_v2");
+  const cacheTimestamp = localStorage.getItem("querocasa_geolocations_ts_v2");
+  const oneDay = 24 * 60 * 60 * 1000;
 
   if (
     cached &&
     cacheTimestamp &&
-    Date.now() - Number(cacheTimestamp) < oneWeek
+    Date.now() - Number(cacheTimestamp) < oneDay
   ) {
-    return JSON.parse(cached);
+    try {
+      return JSON.parse(cached) as LocationOption[];
+    } catch {
+      // ignore corrupted cache
+    }
   }
 
   try {
-    const response = await axios.get<GeoLocationsResponse>("/api/geolocations");
-
-    if (response.status !== 200) {
+    const response = await fetch("/api/geolocations");
+    if (!response.ok) {
       throw new Error("Failed to fetch geolocations");
     }
-
-    const data = response.data;
-
+    const data = (await response.json()) as GeoLocationsResponse;
     const options = Object.keys(data).map((location) => ({
       label: location,
-      value: JSON.stringify({
-        name: location,
-        lat: data[location].lat,
-        lon: data[location].lon,
-      }),
+      value: location,
     }));
-
-    localStorage.setItem("geolocations", JSON.stringify(options));
-    localStorage.setItem("geolocations_timestamp", Date.now().toString());
-
+    localStorage.setItem("querocasa_geolocations_v2", JSON.stringify(options));
+    localStorage.setItem("querocasa_geolocations_ts_v2", Date.now().toString());
     return options;
   } catch (error) {
     console.error("Error fetching geolocations:", error);
     return [];
   }
-};
+}
+
+export function formatBrlFromCents(cents: number | null | undefined): string {
+  if (cents === null || cents === undefined || !Number.isFinite(cents) || cents <= 0) {
+    return "Preço sob consulta";
+  }
+  return (cents / 100).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    maximumFractionDigits: 0,
+  });
+}
+
+export function formatRelativeDate(isoDate: string | null | undefined): string | null {
+  if (!isoDate) return null;
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const diffMs = Date.now() - parsed.getTime();
+  const diffMinutes = Math.floor(diffMs / 60000);
+  if (diffMinutes < 60) {
+    return diffMinutes <= 1 ? "agora" : `há ${diffMinutes} min`;
+  }
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) {
+    return `há ${diffHours}h`;
+  }
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) return "ontem";
+  if (diffDays < 30) return `há ${diffDays} dias`;
+  return parsed.toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+  });
+}

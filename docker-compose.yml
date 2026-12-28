@@ -1,0 +1,54 @@
+name: querocasa
+
+services:
+  querocasa:
+    container_name: querocasa
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: querocasa:latest
+    network_mode: bridge
+    restart: unless-stopped
+    ports:
+      - "3013:3013"
+    environment:
+      - NODE_ENV=production
+      - PORT=3013
+      - DATA_DIR=/app/data
+      - ALLOW_REMOTE_GEOCODE=true
+    env_file:
+      - /DATA/AppData/querocasa/.env
+    volumes:
+      - /DATA/AppData/querocasa:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3013/api/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: querocasa
+  description:
+    en_us: Campinas real estate aggregator for sale and rent listings with SQLite price history and interactive map.
+    pt_br: Agregador de imóveis em Campinas (Compra e Aluguel) com histórico de preços em SQLite, busca normalizada e mapa interativo.
+  tagline:
+    en_us: Real Estate Aggregator (Sale & Rent)
+    pt_br: Imóveis em Campinas — Compra e Aluguel
+  developer: Gabriel Rodrigues
+  author: Kraken
+  icon: https://cdn-icons-png.flaticon.com/512/619/619153.png
+  thumbnail: https://cdn-icons-png.flaticon.com/512/619/619153.png
+  title:
+    en_us: QueroCasa
+    pt_br: QueroCasa
+  category: Utilities
+  port_map: "3013"
+  scheme: http
+  index: /
