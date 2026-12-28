@@ -67,7 +67,7 @@ const PropertyMap: React.FC<MapProps> = ({ properties, maxDistanceKm }) => {
     <MapContainer
       center={CAMPINAS_CENTER}
       zoom={12}
-      style={{ height: "75vh", width: "100%", borderRadius: "0.75rem" }}
+      className="h-96 lg:h-screen w-full rounded-xl"
     >
       <RecenterMap center={center} />
       <TileLayer
@@ -85,7 +85,7 @@ const PropertyMap: React.FC<MapProps> = ({ properties, maxDistanceKm }) => {
         <Circle
           center={CAMPINAS_CENTER}
           radius={maxDistanceKm * 1000}
-          pathOptions={{ color: "#2563eb", fillOpacity: 0.06 }}
+          pathOptions={{ className: "stroke-primary fill-primary/10" }}
         />
       )}
 

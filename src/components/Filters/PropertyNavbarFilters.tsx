@@ -23,7 +23,11 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
   }, [filters]);
 
   useEffect(() => {
-    fetchGeoLocations().then(setLocations).catch(() => {});
+    fetchGeoLocations()
+      .then(setLocations)
+      .catch((err) => {
+        console.warn("Autocomplete de bairros indisponível:", err);
+      });
   }, []);
 
   const parseOptionalInt = (raw: string): number | null => {
@@ -69,6 +73,9 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
         onChange={(e) =>
           setDraft((prev) => ({ ...prev, minPrice: parseOptionalInt(e.target.value) }))
         }
+        onKeyDown={(e) => {
+          if (e.key === "Enter") applyDraft();
+        }}
         aria-label="Preço mínimo"
       />
       <span className="text-xs opacity-60">–</span>
@@ -81,6 +88,9 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
         onChange={(e) =>
           setDraft((prev) => ({ ...prev, maxPrice: parseOptionalInt(e.target.value) }))
         }
+        onKeyDown={(e) => {
+          if (e.key === "Enter") applyDraft();
+        }}
         aria-label="Preço máximo"
       />
     </div>,

@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve, sep } from "node:path";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -69,6 +69,7 @@ const finishRunSchema = z.object({
   pagesScraped: z.number().int().min(0).optional(),
   seenUrls: z.array(z.string()).optional(),
   errorMessage: z.string().nullable().optional(),
+  isFullScan: z.boolean().optional(),
 });
 
 function verifyBearerToken(headerValue: string | undefined, expected: string): boolean {
@@ -253,7 +254,7 @@ export function createApp(
     if (
       (candidate === staticDir || candidate.startsWith(staticDir + sep)) &&
       existsSync(candidate) &&
-      !reqPath.endsWith("/")
+      statSync(candidate).isFile()
     ) {
       const ext = extname(candidate).toLowerCase();
       const body = readFileSync(candidate);

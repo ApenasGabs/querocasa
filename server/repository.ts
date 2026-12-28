@@ -73,14 +73,14 @@ export class ListingRepository {
     const insertListing = this.db.prepare(`
       INSERT INTO listings (
         id, source, transaction_type, canonical_url, original_url, fingerprint,
-        title, address_raw, street, neighborhood, neighborhood_norm, city, state,
-        price_cents, condo_fee_cents, iptu_cents, area_m2, rooms, bathrooms,
+        title, address_raw, street, neighborhood, neighborhood_norm, search_text_norm,
+        city, state, price_cents, condo_fee_cents, iptu_cents, area_m2, rooms, bathrooms,
         parking_spaces, images_json, advertisers_json, lat, lon, distance_to_center_km,
         published_at, first_seen_at, last_seen_at, status, consecutive_misses, raw_json
       ) VALUES (
         ?, ?, ?, ?, ?, ?,
-        ?, ?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?, ?,
+        ?, ?, ?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?, ?,
         ?, ?, ?, 'active', 0, ?
       )
@@ -95,6 +95,7 @@ export class ListingRepository {
         street = COALESCE(?, street),
         neighborhood = COALESCE(?, neighborhood),
         neighborhood_norm = COALESCE(?, neighborhood_norm),
+        search_text_norm = ?,
         price_cents = COALESCE(?, price_cents),
         condo_fee_cents = COALESCE(?, condo_fee_cents),
         iptu_cents = COALESCE(?, iptu_cents),
@@ -120,10 +121,13 @@ export class ListingRepository {
       VALUES (?, ?, ?, ?)
     `);
 
-    // Resolve any missing neighborhood coords before starting SQLite transaction
+    // Resolve cached coords synchronously; queue missing neighborhoods asynchronously
+    // so HTTP /api/ingest/listings never hits worker timeouts waiting on Nominatim.
     const prepared = [];
-    let remoteLookups = 0;
-    const MAX_REMOTE_LOOKUPS_PER_BATCH = 15;
+    const missingNeighborhoods = new Map<
+      string,
+      { neighborhood: string; city: string; state: string }
+    >();
     for (const raw of rawItems) {
       const normalized = normalizeListingInput(source, transactionType, raw, known);
       if (!normalized) {
@@ -142,19 +146,17 @@ export class ListingRepository {
           lon
         );
       } else {
-        let geo = this.geocoder.resolveSync(normalized.neighborhood);
-        if (!geo && normalized.neighborhood && remoteLookups < MAX_REMOTE_LOOKUPS_PER_BATCH) {
-          remoteLookups++;
-          geo = await this.geocoder.resolve(
-            normalized.neighborhood,
-            normalized.city,
-            normalized.state
-          );
-        }
+        const geo = this.geocoder.resolveSync(normalized.neighborhood);
         if (geo) {
           lat = geo.lat;
           lon = geo.lon;
           distanceToCenterKm = geo.distanceToCenterKm;
+        } else if (normalized.neighborhood && normalized.neighborhoodNorm) {
+          missingNeighborhoods.set(normalized.neighborhoodNorm, {
+            neighborhood: normalized.neighborhood,
+            city: normalized.city,
+            state: normalized.state,
+          });
         }
       }
       prepared.push({ normalized, lat, lon, distanceToCenterKm });
@@ -187,6 +189,7 @@ export class ListingRepository {
             normalized.street,
             normalized.neighborhood,
             normalized.neighborhoodNorm,
+            normalized.searchTextNorm,
             normalized.city,
             normalized.state,
             normalized.priceCents,
@@ -232,6 +235,7 @@ export class ListingRepository {
             normalized.street,
             normalized.neighborhood,
             normalized.neighborhoodNorm,
+            normalized.searchTextNorm,
             normalized.priceCents,
             normalized.condoFeeCents,
             normalized.iptuCents,
@@ -287,6 +291,10 @@ export class ListingRepository {
       throw err;
     }
 
+    if (missingNeighborhoods.size > 0) {
+      this.scheduleAsyncGeocode(Array.from(missingNeighborhoods.values()));
+    }
+
     return {
       received: rawItems.length,
       accepted: prepared.length,
@@ -297,6 +305,39 @@ export class ListingRepository {
     };
   }
 
+  private scheduleAsyncGeocode(
+    targets: Array<{ neighborhood: string; city: string; state: string }>
+  ): void {
+    const limited = targets.slice(0, 10);
+    setImmediate(async () => {
+      const updateCoords = this.db.prepare(
+        `UPDATE listings SET lat = ?, lon = ?, distance_to_center_km = ?
+         WHERE neighborhood_norm = ? AND (lat IS NULL OR lon IS NULL)`
+      );
+      for (const target of limited) {
+        try {
+          const geo = await this.geocoder.resolve(
+            target.neighborhood,
+            target.city,
+            target.state
+          );
+          if (!geo) continue;
+          updateCoords.run(
+            geo.lat,
+            geo.lon,
+            geo.distanceToCenterKm,
+            normalizeText(target.neighborhood)
+          );
+        } catch (err) {
+          console.warn(
+            `[querocasa] async geocode failed for "${target.neighborhood}":`,
+            err instanceof Error ? err.message : String(err)
+          );
+        }
+      }
+    });
+  }
+
   finishRun(
     runId: string,
     params: {
@@ -304,6 +345,7 @@ export class ListingRepository {
       pagesScraped?: number;
       seenUrls?: string[];
       errorMessage?: string | null;
+      isFullScan?: boolean;
     }
   ): { removed: number; missesIncremented: number } {
     const run = this.db
@@ -322,8 +364,12 @@ export class ListingRepository {
     let missesIncremented = 0;
 
     // Issue #41 fix: only increment misses when the scrape run completed cleanly
-    // with a healthy number of seen URLs. Partial/blocked/failed runs never erase active listings.
-    if (params.status === "success" && seenSet.size >= MIN_SEEN_FOR_REMOVAL) {
+    // across the full listing set (isFullScan === true) with a healthy number of seen URLs.
+    if (
+      params.status === "success" &&
+      params.isFullScan === true &&
+      seenSet.size >= MIN_SEEN_FOR_REMOVAL
+    ) {
       const activeRows = this.db
         .prepare(
           `SELECT id, canonical_url, consecutive_misses
@@ -425,14 +471,11 @@ export class ListingRepository {
       params.push(filters.maxDistanceKm);
     }
     if (filters.q && filters.q.trim()) {
-      // Issue #52 fix: accent-insensitive search on normalized neighborhood + raw address/title
+      // Issue #52 fix: accent-insensitive search across neighborhood, street, address and title
       const normQ = normalizeText(filters.q);
-      const rawQ = filters.q.trim().toLowerCase();
       if (normQ) {
-        whereClauses.push(
-          "(l.neighborhood_norm LIKE ? OR LOWER(l.address_raw) LIKE ? OR LOWER(COALESCE(l.title, '')) LIKE ? OR LOWER(COALESCE(l.street, '')) LIKE ?)"
-        );
-        params.push(`%${normQ}%`, `%${rawQ}%`, `%${rawQ}%`, `%${rawQ}%`);
+        whereClauses.push("(l.search_text_norm LIKE ? OR l.neighborhood_norm LIKE ?)");
+        params.push(`%${normQ}%`, `%${normQ}%`);
       }
     }
 

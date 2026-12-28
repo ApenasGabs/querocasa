@@ -1,7 +1,11 @@
 import { mkdirSync, readFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { isValidCampinasCoord, normalizeText } from "./normalizer.ts";
+import {
+  buildSearchTextNorm,
+  isValidCampinasCoord,
+  normalizeText,
+} from "./normalizer.ts";
 
 const DEFAULT_SEED_PATH = join(
   process.cwd(),
@@ -33,6 +37,7 @@ export function openDatabase(dbPath: string): DatabaseSync {
       street TEXT,
       neighborhood TEXT,
       neighborhood_norm TEXT,
+      search_text_norm TEXT NOT NULL DEFAULT '',
       city TEXT NOT NULL DEFAULT 'Campinas',
       state TEXT NOT NULL DEFAULT 'SP',
       price_cents INTEGER,
@@ -104,8 +109,45 @@ export function openDatabase(dbPath: string): DatabaseSync {
     );
   `);
 
+  migrateSearchTextNorm(db);
   seedNeighborhoods(db);
   return db;
+}
+
+function migrateSearchTextNorm(db: DatabaseSync): void {
+  const cols = db.prepare("PRAGMA table_info(listings)").all();
+  const hasCol = cols.some((c) => c.name === "search_text_norm");
+  if (!hasCol) {
+    db.exec(
+      "ALTER TABLE listings ADD COLUMN search_text_norm TEXT NOT NULL DEFAULT '';"
+    );
+  }
+  const missing = db
+    .prepare(
+      "SELECT id, neighborhood, street, address_raw, title FROM listings WHERE search_text_norm = ''"
+    )
+    .all();
+  if (missing.length === 0) return;
+
+  const update = db.prepare(
+    "UPDATE listings SET search_text_norm = ? WHERE id = ?"
+  );
+  db.exec("BEGIN;");
+  try {
+    for (const row of missing) {
+      const norm = buildSearchTextNorm({
+        neighborhood: row.neighborhood ? String(row.neighborhood) : null,
+        street: row.street ? String(row.street) : null,
+        addressRaw: row.address_raw ? String(row.address_raw) : null,
+        title: row.title ? String(row.title) : null,
+      });
+      update.run(norm, String(row.id));
+    }
+    db.exec("COMMIT;");
+  } catch (err) {
+    db.exec("ROLLBACK;");
+    throw err;
+  }
 }
 
 export function seedNeighborhoods(

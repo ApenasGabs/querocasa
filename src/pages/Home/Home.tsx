@@ -22,6 +22,12 @@ const VALID_SORTS: SortOption[] = [
   "price_m2_asc",
   "distance_asc",
 ];
+const VALID_SOURCES: ListingSource[] = [
+  "zap",
+  "olx",
+  "vivareal",
+  "chavesnamao",
+];
 
 function readFiltersFromUrl(): ListingFilters {
   const params = new URLSearchParams(window.location.search);
@@ -31,6 +37,12 @@ function readFiltersFromUrl(): ListingFilters {
   const sortParam: SortOption = VALID_SORTS.includes(rawSort as SortOption)
     ? (rawSort as SortOption)
     : "recent";
+  const rawSource = params.get("portal");
+  const sourceParam: ListingSource | "" = VALID_SOURCES.includes(
+    rawSource as ListingSource
+  )
+    ? (rawSource as ListingSource)
+    : "";
   const parseNum = (v: string | null): number | null => {
     if (!v) return null;
     const n = Number.parseInt(v, 10);
@@ -38,7 +50,7 @@ function readFiltersFromUrl(): ListingFilters {
   };
   return {
     transactionType,
-    source: (params.get("portal") as ListingSource | "") || "",
+    source: sourceParam,
     minPrice: parseNum(params.get("min")),
     maxPrice: parseNum(params.get("max")),
     minArea: parseNum(params.get("area")),

@@ -1,3 +1,4 @@
+import { MapPin } from "lucide-react";
 import React, { memo, useState } from "react";
 import defaultImage from "../../assets/mcmv.png";
 import {
@@ -158,8 +159,9 @@ const PropertyCard: React.FC<PropertyCardProps> = memo(({ property }) => {
         {extraFees && <p className="text-xs opacity-70">{extraFees}</p>}
 
         {property.distanceToCenterKm !== null && (
-          <p className="text-xs font-medium text-primary">
-            📍 {property.distanceToCenterKm.toFixed(1)} km do centro
+          <p className="text-xs font-medium text-primary inline-flex items-center gap-1">
+            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{property.distanceToCenterKm.toFixed(1)} km do centro</span>
           </p>
         )}
 

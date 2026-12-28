@@ -50,25 +50,27 @@ describe("ListingRepository", () => {
     expect(res.items[0].lat).not.toBeNull();
   });
 
-  it("searches neighborhoods accent-insensitively (Issue #52)", async () => {
+  it("searches neighborhoods, streets and titles accent-insensitively (Issue #52)", async () => {
     await repo.upsertListingsBatch("olx", "rent", [
       {
         canonicalUrl: "https://sp.olx.com.br/grande-campinas/imoveis/aluguel-1",
         neighborhood: "Parque São Jorge",
+        street: "Rua José Bonifácio",
         address: "Campinas, Parque São Jorge",
         price: "R$ 2.500",
       },
       {
         canonicalUrl: "https://sp.olx.com.br/grande-campinas/imoveis/aluguel-2",
         neighborhood: "Taquaral",
+        title: "Casa próxima à Lagoa",
         address: "Campinas, Taquaral",
         price: "R$ 3.500",
       },
     ]);
 
-    const res = repo.queryListings({ transactionType: "rent", q: "sao jorge" });
-    expect(res.total).toBe(1);
-    expect(res.items[0].neighborhood).toBe("Parque São Jorge");
+    expect(repo.queryListings({ transactionType: "rent", q: "sao jorge" }).total).toBe(1);
+    expect(repo.queryListings({ transactionType: "rent", q: "jose bonifacio" }).total).toBe(1);
+    expect(repo.queryListings({ transactionType: "rent", q: "proxima a lagoa" }).total).toBe(1);
   });
 
   it("restores full dataset when filters are cleared (Issue #53)", async () => {
@@ -110,10 +112,17 @@ describe("ListingRepository", () => {
       urls.map((u) => ({ canonicalUrl: u, price: "R$ 300.000" }))
     );
 
-    // 4 blocked/partial runs must not increment misses
+    // 4 blocked/partial or truncated runs (isFullScan: false) must not increment misses
     for (let i = 0; i < 4; i++) {
       const runId = repo.startRun("olx", "sale");
       repo.finishRun(runId, { status: "blocked", seenUrls: [] });
+      const truncatedRunId = repo.startRun("olx", "sale");
+      repo.finishRun(truncatedRunId, {
+        status: "success",
+        seenUrls: urls.slice(1),
+        pagesScraped: 2,
+        isFullScan: false,
+      });
     }
     expect(repo.queryListings({ transactionType: "sale" }).total).toBe(6);
 
@@ -121,7 +130,12 @@ describe("ListingRepository", () => {
     const seen = urls.slice(1);
     for (let i = 0; i < 3; i++) {
       const runId = repo.startRun("olx", "sale");
-      repo.finishRun(runId, { status: "success", seenUrls: seen, pagesScraped: 2 });
+      repo.finishRun(runId, {
+        status: "success",
+        seenUrls: seen,
+        pagesScraped: 2,
+        isFullScan: true,
+      });
     }
     expect(repo.queryListings({ transactionType: "sale" }).total).toBe(5);
   });

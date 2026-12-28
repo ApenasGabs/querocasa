@@ -1,3 +1,4 @@
+import { Home } from "lucide-react";
 import type { ReactNode } from "react";
 
 interface NavbarProps {
@@ -15,8 +16,12 @@ const Navbar = ({
     <div className="navbar bg-base-100 border-b border-base-200 px-3 lg:px-6 flex-wrap gap-2">
       <div className="flex items-center gap-2 shrink-0">
         {!removeHomeButton && (
-          <a href="/" className="text-xl font-bold whitespace-nowrap">
-            Quero 🏡
+          <a
+            href="/"
+            className="text-xl font-bold whitespace-nowrap inline-flex items-center gap-1.5"
+          >
+            <span>Quero</span>
+            <Home className="h-5 w-5 text-primary" aria-hidden="true" />
           </a>
         )}
       </div>

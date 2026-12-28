@@ -29,19 +29,20 @@ describe("normalizer", () => {
   it("parses area strings cleanly", () => {
     expect(parseAreaM2("120 m²")).toBe(120);
     expect(parseAreaM2("1.050,5 m²")).toBe(1050.5);
+    expect(parseAreaM2("65.5 m²")).toBe(65.5);
     expect(parseAreaM2(null)).toBeNull();
   });
 
-  it("rejects synthetic house-item-* links and strips tracking params", () => {
+  it("rejects synthetic house-item-* links and strips tracking params without touching reference", () => {
     expect(
       sanitizeCanonicalUrl("https://www.zapimoveis.com.br/imovel/house-item-7")
     ).toBeNull();
     expect(
       sanitizeCanonicalUrl(
-        "https://www.zapimoveis.com.br/imovel/venda-casa-id-2733781297/?source=ranking%2Crp&utm_source=foo#bar"
+        "https://www.zapimoveis.com.br/imovel/venda-casa-id-2733781297/?source=ranking%2Crp&utm_source=foo&reference=abc#bar"
       )
     ).toBe(
-      "https://www.zapimoveis.com.br/imovel/venda-casa-id-2733781297"
+      "https://www.zapimoveis.com.br/imovel/venda-casa-id-2733781297?reference=abc"
     );
   });
 

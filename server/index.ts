@@ -25,7 +25,7 @@ serve(
     hostname: "0.0.0.0",
   },
   (info) => {
-    console.log(
+    console.info(
       `[querocasa] Server listening on http://${info.address}:${info.port} (db: ${dbPath})`
     );
   }

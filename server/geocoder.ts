@@ -66,10 +66,12 @@ export class Geocoder {
     const exact = this.cache.get(key);
     if (exact) return exact;
 
-    // Fallback fuzzy substring match on known neighborhoods
-    for (const [knownKey, entry] of this.cache.entries()) {
-      if (knownKey.length >= 5 && (key.includes(knownKey) || knownKey.includes(key))) {
-        return entry;
+    // Fallback fuzzy substring match on known neighborhoods (both sides >= 5 chars)
+    if (key.length >= 5) {
+      for (const [knownKey, entry] of this.cache.entries()) {
+        if (knownKey.length >= 5 && (key.includes(knownKey) || knownKey.includes(key))) {
+          return entry;
+        }
       }
     }
     return null;

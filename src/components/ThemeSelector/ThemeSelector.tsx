@@ -42,7 +42,6 @@ const ThemeSelector = () => {
 
   const applyTheme = (theme: string) => {
     document.documentElement.setAttribute("data-theme", theme);
-    document.documentElement.className = theme;
     localStorage.setItem("theme", theme);
     setCurrentTheme(theme);
     setOpen(false);
@@ -52,7 +51,6 @@ const ThemeSelector = () => {
     const saved = localStorage.getItem("theme");
     if (saved && THEME_LIST.includes(saved)) {
       document.documentElement.setAttribute("data-theme", saved);
-      document.documentElement.className = saved;
       setCurrentTheme(saved);
     }
   }, []);

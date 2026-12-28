@@ -50,6 +50,7 @@ export interface NormalizedListing {
   street: string | null;
   neighborhood: string | null;
   neighborhoodNorm: string | null;
+  searchTextNorm: string;
   city: string;
   state: string;
   priceCents: number | null;
