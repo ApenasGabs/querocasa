@@ -112,5 +112,15 @@ describe("normalizer", () => {
     expect(
       inferPropertyType({ propertyType: "apartment", title: "Imóvel amplo" })
     ).toBe("apartment");
+    // False-positive guards
+    expect(
+      inferPropertyType({ title: "Casa pronta, apto a financiar" })
+    ).toBe("house");
+    expect(
+      inferPropertyType({ title: "Casa estilo loft com 3 quartos" })
+    ).toBe("house");
+    expect(
+      inferPropertyType({ title: "Imóvel genérico sem tipo" })
+    ).toBe("other");
   });
 });

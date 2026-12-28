@@ -90,7 +90,7 @@ export class ListingRepository {
     const updateListing = this.db.prepare(`
       UPDATE listings SET
         original_url = ?,
-        property_type = ?,
+        property_type = CASE WHEN ? = 'other' AND property_type != 'other' THEN property_type ELSE ? END,
         fingerprint = ?,
         title = COALESCE(?, title),
         address_raw = ?,
@@ -232,6 +232,7 @@ export class ListingRepository {
 
           updateListing.run(
             normalized.originalUrl,
+            normalized.propertyType,
             normalized.propertyType,
             normalized.fingerprint,
             normalized.title,

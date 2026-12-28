@@ -264,8 +264,8 @@ const Home = () => {
                   Nenhum imóvel encontrado
                 </h2>
                 <p className="text-sm opacity-70 mb-4">
-                  Ajuste os filtros ou limpe a busca para visualizar todas as
-                  casas disponíveis em Campinas.
+                  Ajuste os filtros ou limpe a busca para visualizar todos os
+                  imóveis disponíveis em Campinas.
                 </p>
                 <button
                   type="button"

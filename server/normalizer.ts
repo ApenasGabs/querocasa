@@ -289,6 +289,28 @@ const VALID_PROPERTY_TYPES = new Set<PropertyType>([
   "other",
 ]);
 
+const KITNET_RE = /\b(kitnet|kitinete|quitinete|conjugado|studio|loft|flat)\b/;
+const APARTMENT_RE = /\b(apartamento|cobertura|edificio)\b|\bapto\b(?!\s+(?:a|para|ao)\b)|\bed\s+(?=[a-z0-9]{3,})/;
+const HOUSE_RE = /\b(casa|sobrado|village|vilage|residencia)\b/;
+
+function classifyFromText(raw: string): PropertyType | null {
+  const norm = normalizeText(raw);
+  if (!norm) return null;
+  if (KITNET_RE.test(norm) && !HOUSE_RE.test(norm)) {
+    return "kitnet";
+  }
+  if (APARTMENT_RE.test(norm) && !/^casa\b/.test(norm)) {
+    return "apartment";
+  }
+  if (HOUSE_RE.test(norm)) {
+    return "house";
+  }
+  if (KITNET_RE.test(norm)) {
+    return "kitnet";
+  }
+  return null;
+}
+
 export function inferPropertyType(input: {
   propertyType?: string | null;
   title?: string | null;
@@ -302,22 +324,13 @@ export function inferPropertyType(input: {
     return explicit;
   }
 
-  const haystack = normalizeText(
-    [input.title, input.canonicalUrl, input.addressRaw]
-      .filter(Boolean)
-      .join(" ")
+  // Prioritize title over URL/address to avoid false positives from street names or URL slugs.
+  return (
+    classifyFromText(input.title || "") ||
+    classifyFromText(input.canonicalUrl || "") ||
+    classifyFromText(input.addressRaw || "") ||
+    "other"
   );
-
-  if (/\b(kitnet|kitinete|quitinete|conjugado|studio|loft|flat)\b/.test(haystack)) {
-    return "kitnet";
-  }
-  if (/\b(apartamento|apto|ap|cobertura|edificio|ed)\b/.test(haystack)) {
-    return "apartment";
-  }
-  if (/\b(casa|sobrado|village|vilage|residencia)\b/.test(haystack)) {
-    return "house";
-  }
-  return "other";
 }
 
 export function normalizeListingInput(

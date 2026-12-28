@@ -131,17 +131,17 @@ function migratePropertyType(db: DatabaseSync): void {
   `);
   const rows = db
     .prepare(
-      "SELECT id, property_type, title, canonical_url, address_raw FROM listings"
+      "SELECT id, title, canonical_url, address_raw FROM listings WHERE property_type = 'house'"
     )
     .all();
+  if (rows.length === 0) return;
+
   const update = db.prepare(
     "UPDATE listings SET property_type = ? WHERE id = ?"
   );
   db.exec("BEGIN;");
   try {
     for (const row of rows) {
-      const current = String(row.property_type || "house");
-      if (current !== "house") continue;
       const inferred = inferPropertyType({
         title: row.title ? String(row.title) : null,
         canonicalUrl: row.canonical_url ? String(row.canonical_url) : null,
