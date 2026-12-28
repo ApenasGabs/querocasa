@@ -1,133 +1,266 @@
-import { useEffect, useMemo, useState } from "react";
-
+import { useCallback, useEffect, useState } from "react";
 import PropertyNavbarFilters from "../../components/Filters/PropertyNavbarFilters";
-import Map from "../../components/Map/Map";
-import Modal from "../../components/Modal/Modal";
+import PropertyMap from "../../components/Map/Map";
 import Navbar from "../../components/Navbar/Navbar";
 import PropertyList from "../../components/PropertyList/PropertyList";
 import ThemeSelector from "../../components/ThemeSelector/ThemeSelector";
-import { useFetchData } from "../../hooks/useFetchData";
-import useFilteredHouses from "../../hooks/useFilteredHouses";
-import { DataPops } from "../../services/dataService";
+import {
+  defaultFilters,
+  fetchListings,
+  formatRelativeDate,
+  ListingFilters,
+  ListingSource,
+  ListingsResponse,
+  SortOption,
+  TransactionType,
+} from "../../services/dataService";
+
+const VALID_SORTS: SortOption[] = [
+  "recent",
+  "price_asc",
+  "price_desc",
+  "price_m2_asc",
+  "distance_asc",
+];
+
+function readFiltersFromUrl(): ListingFilters {
+  const params = new URLSearchParams(window.location.search);
+  const txParam = params.get("tipo");
+  const transactionType: TransactionType = txParam === "aluguel" ? "rent" : "sale";
+  const rawSort = params.get("ordenar");
+  const sortParam: SortOption = VALID_SORTS.includes(rawSort as SortOption)
+    ? (rawSort as SortOption)
+    : "recent";
+  const parseNum = (v: string | null): number | null => {
+    if (!v) return null;
+    const n = Number.parseInt(v, 10);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  return {
+    transactionType,
+    source: (params.get("portal") as ListingSource | "") || "",
+    minPrice: parseNum(params.get("min")),
+    maxPrice: parseNum(params.get("max")),
+    minArea: parseNum(params.get("area")),
+    rooms: parseNum(params.get("quartos")),
+    bathrooms: parseNum(params.get("banheiros")),
+    parking: parseNum(params.get("vagas")),
+    q: params.get("q") || "",
+    maxDistanceKm: parseNum(params.get("dist")),
+    sort: sortParam,
+    page: parseNum(params.get("pagina")) || 1,
+    limit: 24,
+  };
+}
+
+function writeFiltersToUrl(filters: ListingFilters): void {
+  const params = new URLSearchParams();
+  if (filters.transactionType === "rent") params.set("tipo", "aluguel");
+  if (filters.source) params.set("portal", filters.source);
+  if (filters.minPrice) params.set("min", String(filters.minPrice));
+  if (filters.maxPrice) params.set("max", String(filters.maxPrice));
+  if (filters.minArea) params.set("area", String(filters.minArea));
+  if (filters.rooms) params.set("quartos", String(filters.rooms));
+  if (filters.bathrooms) params.set("banheiros", String(filters.bathrooms));
+  if (filters.parking) params.set("vagas", String(filters.parking));
+  if (filters.q.trim()) params.set("q", filters.q.trim());
+  if (filters.maxDistanceKm) params.set("dist", String(filters.maxDistanceKm));
+  if (filters.sort !== "recent") params.set("ordenar", filters.sort);
+  if (filters.page > 1) params.set("pagina", String(filters.page));
+
+  const query = params.toString();
+  const nextUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname;
+  window.history.replaceState(null, "", nextUrl);
+}
 
 const Home = () => {
-  // const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [isModalOpen, setIsModalOpen] = useState(true);
+  const [filters, setFilters] = useState<ListingFilters>(() =>
+    readFiltersFromUrl()
+  );
+  const [response, setResponse] = useState<ListingsResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showMap, setShowMap] = useState(false);
-  const [houseList, setHouseList] = useState<DataPops["olxResults"]>([]);
-  const [hasData, setHasData] = useState(true);
-  const selectedDistances = ["1", "2", "3", "5", "8", "10", "12"];
 
-  const { data, loading, error } = useFetchData();
+  const updateFilters = useCallback((next: ListingFilters) => {
+    setFilters(next);
+    writeFiltersToUrl(next);
+  }, []);
+
+  const handleTransactionChange = (transactionType: TransactionType) => {
+    updateFilters({
+      ...defaultFilters(transactionType),
+      q: filters.q,
+      sort: filters.sort,
+    });
+  };
+
+  const handleResetFilters = () => {
+    updateFilters(defaultFilters(filters.transactionType));
+  };
 
   useEffect(() => {
-    if (!loading && !error && data) {
-      if (
-        (data.olxResults && data.olxResults.length > 0) ||
-        (data.zapResults && data.zapResults.length > 0)
-      ) {
-        const { olxResults, zapResults } = data;
-        console.log("data: ", data);
-        const combinedList = [...(olxResults || []), ...(zapResults || [])];
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
 
-        const parsePrice = (priceString: string) => {
-          const price = priceString.replace(/[^\d]+/g, "");
-          return parseInt(price, 10) || 0;
-        };
+    fetchListings(filters, controller.signal)
+      .then((data) => {
+        setResponse(data);
+      })
+      .catch((err) => {
+        if ((err as Error).name !== "AbortError") {
+          setError(err instanceof Error ? err.message : "Erro ao carregar imóveis");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
 
-        const sortedList = combinedList.sort((a, b) => {
-          return parsePrice(a.price) - parsePrice(b.price);
-        });
+    return () => controller.abort();
+  }, [filters]);
 
-        setHouseList(sortedList);
-      } else {
-        setHasData(false);
-      }
-    }
-  }, [data, loading]);
+  const counts = response?.counts ?? { sale: 0, rent: 0 };
+  const lastUpdatedLabel = formatRelativeDate(response?.lastUpdatedAt);
 
-  const { filteredHouseList, handleFilterChange } = useFilteredHouses(
-    houseList,
-    selectedDistances
-  );
-  const size = loading ? 0 : filteredHouseList.length;
-
-  const defaultLinks = [
-    <p>{size} casas encontradas</p>,
-    <p className="text-xl">Outros links: </p>,
-    <a
-      className="btn btn-ghost text-xl"
-      target="_blank"
-      href="https://guia.apenasgabs.dev"
-    >
-      Guia de TI
-      <span className="badge badge-sm badge-warning">NEW</span>
-    </a>,
+  const topLinks = [
+    <div key="tabs" role="tablist" className="tabs tabs-boxed">
+      <button
+        type="button"
+        role="tab"
+        className={`tab ${filters.transactionType === "sale" ? "tab-active" : ""}`}
+        onClick={() => handleTransactionChange("sale")}
+      >
+        Comprar ({counts.sale})
+      </button>
+      <button
+        type="button"
+        role="tab"
+        className={`tab ${filters.transactionType === "rent" ? "tab-active" : ""}`}
+        onClick={() => handleTransactionChange("rent")}
+      >
+        Alugar ({counts.rent})
+      </button>
+    </div>,
+    <span key="count" className="text-sm font-medium px-2">
+      {loading
+        ? "Buscando..."
+        : `${response?.total ?? 0} ${
+            (response?.total ?? 0) === 1 ? "casa" : "casas"
+          }`}
+    </span>,
+    ...(lastUpdatedLabel
+      ? [
+          <span key="updated" className="badge badge-outline badge-sm">
+            Coleta {lastUpdatedLabel}
+          </span>,
+        ]
+      : []),
   ];
 
-  const Skeleton = Array.from({ length: 12 }).map((_, index) => (
-    <div className="flex w-96 flex-col gap-4" key={index}>
-      <div className="skeleton h-48 w-full" />
-      <div className="skeleton h-24 w-full" />
-      <div className="skeleton h-16 w-full mt-6" />
-      <div className="skeleton h-14 w-1/2 self-end mt-14 btn" />
-    </div>
-  ));
-
-  const HouseListRendered = useMemo(() => {
-    if (!loading && hasData) {
-      return <PropertyList properties={filteredHouseList} />;
-    }
-    return <>{Skeleton}</>;
-  }, [loading, filteredHouseList]);
   return (
-    <div>
-      <Navbar navbarEndButton={<ThemeSelector />} links={defaultLinks} />
+    <div className="min-h-screen bg-base-200/40">
+      <Navbar navbarEndButton={<ThemeSelector />} links={topLinks} />
       <PropertyNavbarFilters
+        filters={filters}
+        onFilterChange={updateFilters}
+        onResetFilters={handleResetFilters}
         navbarEndButton={
           <button
+            type="button"
             onClick={() => setShowMap((prev) => !prev)}
-            className="btn btn-sm btn-ghost text-xl"
+            className={`btn btn-sm ${showMap ? "btn-primary" : "btn-ghost"}`}
           >
-            Mapa
+            {showMap ? "Ocultar mapa" : "Mapa"}
           </button>
         }
-        onFilterChange={handleFilterChange}
       />
-      <Modal
-        isModalOpen={isModalOpen}
-        onClose={() => setIsModalOpen((prev) => !prev)}
-      />
-      <div className="flex flex-col lg:flex-row">
-        {/* <PropertyFilters onFilterChange={handleFilterChange} /> */}
-        {/* TODO Implement the tag filter again */}
-        {/* <TagFilter
-          activeTags={selectedDistances}
-          
-          setActiveTags={setSelectedDistances}
-        /> */}
+
+      <main className="p-4 lg:p-6">
         <div
-          className={`flex flex-wrap justify-between gap-2 p-5 ${
-            showMap ? "lg:w-2/3" : "lg:w-full"
-          }`} // ref={scrollContainerRef}
+          className={`flex flex-col ${
+            showMap ? "lg:flex-row gap-4" : ""
+          }`}
         >
-          {loading && <p>Carregando...</p>}
-          {!loading && hasData && filteredHouseList.length === 0 ? (
-            <p>Nenhum resultado encontrado com os filtros aplicados.</p>
-          ) : (
-            HouseListRendered
+          <section className={showMap ? "w-full lg:w-2/3" : "w-full"}>
+            {error && (
+              <div className="alert alert-error mb-4">
+                <span>{error}</span>
+              </div>
+            )}
+
+            {loading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 justify-items-center">
+                {Array.from({ length: 8 }).map((_, index) => (
+                  <div className="flex w-full sm:w-80 flex-col gap-3" key={index}>
+                    <div className="skeleton h-48 w-full" />
+                    <div className="skeleton h-6 w-1/2" />
+                    <div className="skeleton h-4 w-3/4" />
+                    <div className="skeleton h-8 w-full" />
+                  </div>
+                ))}
+              </div>
+            ) : response && response.items.length > 0 ? (
+              <>
+                <PropertyList properties={response.items} />
+                {response.totalPages > 1 && (
+                  <div className="flex items-center justify-center gap-2 mt-6">
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={filters.page <= 1}
+                      onClick={() =>
+                        updateFilters({ ...filters, page: filters.page - 1 })
+                      }
+                    >
+                      Anterior
+                    </button>
+                    <span className="text-sm px-2">
+                      Página {response.page} de {response.totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={filters.page >= response.totalPages}
+                      onClick={() =>
+                        updateFilters({ ...filters, page: filters.page + 1 })
+                      }
+                    >
+                      Próxima
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="card bg-base-100 shadow p-8 text-center max-w-lg mx-auto mt-8">
+                <h2 className="text-lg font-bold mb-2">
+                  Nenhum imóvel encontrado
+                </h2>
+                <p className="text-sm opacity-70 mb-4">
+                  Ajuste os filtros ou limpe a busca para visualizar todas as
+                  casas disponíveis em Campinas.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm mx-auto"
+                  onClick={handleResetFilters}
+                >
+                  Limpar filtros
+                </button>
+              </div>
+            )}
+          </section>
+
+          {showMap && (
+            <aside className="w-full lg:w-1/3 lg:sticky lg:top-4 self-start">
+              <PropertyMap
+                properties={response?.items ?? []}
+                maxDistanceKm={filters.maxDistanceKm}
+              />
+            </aside>
           )}
-          {!hasData && Skeleton}
         </div>
-        {!loading && showMap && (
-          <div className="flex w-2/3 lg:w-1/3 pr-4">
-            <Map
-              properties={filteredHouseList}
-              distances={selectedDistances.map(Number)}
-            />
-          </div>
-        )}
-      </div>
+      </main>
     </div>
   );
 };

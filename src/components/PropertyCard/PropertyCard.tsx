@@ -1,238 +1,194 @@
-import React, { memo } from "react";
-import { LazyLoadImage } from "react-lazy-load-image-component";
+import React, { memo, useState } from "react";
 import defaultImage from "../../assets/mcmv.png";
-import { DescriptionFields, Property } from "../../services/dataService";
-import getBrasiliaTime from "../../utils/getBrasiliaTime";
+import {
+  formatBrlFromCents,
+  formatRelativeDate,
+  Listing,
+} from "../../services/dataService";
 
 export interface PropertyCardProps {
-  property: Property;
-  index: number;
+  property: Listing;
 }
 
-/**
- * Component representing a card that displays property details.
- *
- * @component
- * @param {PropertyCardProps} props - The properties for the PropertyCard component.
- * @param {Object} props.property - The property details.
- * @param {string} props.property.address - The address of the property.
- * @param {Array<string>} props.property.images - The images of the property.
- * @param {Array<Object>} props.property.description - The description fields of the property.
- * @param {string} props.property.link - The link to the property details.
- * @param {string} props.property.price - The price of the property.
- * @param {number} props.index - The index of the property card.
- *
- * @returns {JSX.Element} The rendered PropertyCard component.
- *
- * @example
- * <PropertyCard
- *   property={{
- *     address: "123 Main St",
- *     images: ["image1.jpg", "image2.jpg"],
- *     description: [{ FloorSize: "100" }, { NumberOfRooms: "3" }],
- *     link: "http://example.com",
- *     price: "1000000"
- *   }}
- *   index={0}
- * />
- */
-const PropertyCard: React.FC<PropertyCardProps> = memo(
-  ({ property, index }) => {
-    const { address, images, description, link, price, scrapedAt } = property;
+const SOURCE_LABELS: Record<Listing["source"], string> = {
+  olx: "OLX",
+  zap: "ZAP",
+  vivareal: "VivaReal",
+  chavesnamao: "Chaves na Mão",
+};
 
-    const isNew = () => {
-      if (!scrapedAt) return null;
+const PropertyCard: React.FC<PropertyCardProps> = memo(({ property }) => {
+  const [imgIndex, setImgIndex] = useState(0);
+  const validImages =
+    Array.isArray(property.images) && property.images.length > 0
+      ? property.images
+      : [defaultImage];
 
-      const currentDate = new Date(getBrasiliaTime());
-      const scrapedDate = new Date(scrapedAt);
+  const safeIndex = imgIndex % validImages.length;
+  const currentImage = validImages[safeIndex] || defaultImage;
 
-      // Calcular a diferença em dias
-      const diffTime = currentDate.getTime() - scrapedDate.getTime();
-      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+  const isRecent = (() => {
+    const refDate = property.publishedAt || property.firstSeenAt;
+    if (!refDate) return false;
+    const diffHours = (Date.now() - new Date(refDate).getTime()) / (1000 * 60 * 60);
+    return Number.isFinite(diffHours) && diffHours >= 0 && diffHours <= 48;
+  })();
 
-      if (diffDays < 7) {
-        const formattedDate = scrapedDate.toLocaleDateString("pt-BR", {
-          day: "2-digit",
-          month: "2-digit",
-        });
+  const hasPriceDrop =
+    property.previousPriceCents !== null &&
+    property.priceCents !== null &&
+    property.priceCents < property.previousPriceCents;
 
-        return `New ${formattedDate}`;
-      }
+  const pricePerM2 =
+    property.priceCents && property.areaM2 && property.areaM2 > 0
+      ? Math.round(property.priceCents / 100 / property.areaM2)
+      : null;
 
-      return null;
-    };
+  const specs = [
+    property.areaM2 ? `${Math.round(property.areaM2)} m²` : null,
+    property.rooms
+      ? `${property.rooms} ${property.rooms > 1 ? "quartos" : "quarto"}`
+      : null,
+    property.bathrooms
+      ? `${property.bathrooms} ${property.bathrooms > 1 ? "banheiros" : "banheiro"}`
+      : null,
+    property.parkingSpaces
+      ? `${property.parkingSpaces} ${property.parkingSpaces > 1 ? "vagas" : "vaga"}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" • ");
 
-    const getDescriptionValue = (field: DescriptionFields) => {
-      return description?.find((item) => item[field])?.[field] || undefined;
-    };
+  const relativeDate = formatRelativeDate(
+    property.publishedAt || property.firstSeenAt
+  );
 
-    const floorSize = getDescriptionValue(DescriptionFields.FloorSize);
-    const numberOfRooms = getDescriptionValue(DescriptionFields.NumberOfRooms);
-    const numberOfBathrooms = getDescriptionValue(
-      DescriptionFields.NumberOfBathroomsTotal
-    );
-    const numberOfParkingSpaces = getDescriptionValue(
-      DescriptionFields.NumberOfParkingSpaces
-    );
+  const locationLabel = property.neighborhood
+    ? `${property.neighborhood}${property.city ? `, ${property.city}` : ""}`
+    : property.addressRaw || "Localização não informada";
 
-    const validImages =
-      Array.isArray(images) && images.length > 0 ? images : [defaultImage];
+  const extraFees = [
+    property.condoFeeCents
+      ? `Cond. ${formatBrlFromCents(property.condoFeeCents)}`
+      : null,
+    property.iptuCents ? `IPTU ${formatBrlFromCents(property.iptuCents)}` : null,
+  ]
+    .filter(Boolean)
+    .join(" • ");
 
-    const renderDescription = () => {
-      return [
-        floorSize && `${floorSize} m²`,
-        numberOfRooms &&
-          `${numberOfRooms} ${
-            parseInt(numberOfRooms) > 1 ? "quartos" : "quarto"
-          }`,
-        numberOfBathrooms &&
-          `${numberOfBathrooms} ${
-            parseInt(numberOfBathrooms) > 1 ? "banheiros" : "banheiro"
-          }`,
-        numberOfParkingSpaces &&
-          `${numberOfParkingSpaces} ${
-            parseInt(numberOfParkingSpaces) > 1 ? "vagas" : "vaga"
-          }`,
-      ]
-        .filter(Boolean)
-        .join(" • ");
-    };
-    const renderDistance = () => {
-      // Verificar se o imóvel tem coordenadas e dados de distância
-      if (
-        !property.coords ||
-        (!property.coords.distanceToCenter &&
-          !property.coords.walkingDistanceToCenter)
-      ) {
-        return null;
-      }
-
-      // Formatar a distância em linha reta
-      const directDistance = property.coords.distanceToCenter
-        ? `${property.coords.distanceToCenter} km`
-        : null;
-
-      // Formatar a distância a pé
-      const walkingDistance = property.coords.walkingDistanceToCenter
-        ? `${property.coords.walkingDistanceToCenter} km a pé`
-        : null;
-
-      // Determinar qual ícone usar baseado na distância até o centro
-      let distanceIcon = "🏙️";
-      let distanceClass = "text-blue-600";
-
-      if (property.coords.distanceToCenter) {
-        if (property.coords.distanceToCenter <= 4) {
-          distanceIcon = "🏙️";
-          distanceClass = "text-green-600 font-medium";
-        } else if (property.coords.distanceToCenter <= 8) {
-          distanceIcon = "🚌";
-          distanceClass = "text-blue-600";
-        } else if (property.coords.distanceToCenter <= 15) {
-          distanceIcon = "🚗";
-          distanceClass = "text-yellow-600";
-        } else {
-          distanceIcon = "✈️";
-          distanceClass = "text-red-600";
-        }
-      }
-
-      // Criar a string de distância
-      let distanceText = "";
-
-      if (directDistance && walkingDistance) {
-        distanceText = `${directDistance} (${walkingDistance})`;
-      } else if (directDistance) {
-        distanceText = directDistance;
-      } else if (walkingDistance) {
-        distanceText = walkingDistance;
-      }
-
-      return (
-        <div className={`flex items-center gap-1 ${distanceClass}`}>
-          <span>{distanceIcon}</span>
-          <span className="text-sm">{distanceText} do centro</span>
+  return (
+    <article className="card w-full sm:w-80 bg-base-100 shadow-xl border border-base-200 overflow-hidden">
+      <figure className="relative h-48 w-full bg-base-300">
+        <img
+          src={currentImage}
+          alt={property.title || locationLabel}
+          className="w-full h-48 object-cover"
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={(e) => {
+            if (e.currentTarget.dataset.fallback !== "1") {
+              e.currentTarget.dataset.fallback = "1";
+              e.currentTarget.src = defaultImage;
+            }
+          }}
+        />
+        <div className="absolute top-2 left-2 flex gap-1">
+          <span className="badge badge-neutral badge-sm">
+            {SOURCE_LABELS[property.source] || property.source}
+          </span>
+          {isRecent && <span className="badge badge-success badge-sm">Novo</span>}
+          {hasPriceDrop && (
+            <span className="badge badge-warning badge-sm">Baixou</span>
+          )}
         </div>
-      );
-    };
-    const renderCarousel = () => {
-      return validImages.map((image, imgIndex) => {
-        const uniqImgID = `slide-${index}-${imgIndex}`;
-
-        return (
-          <div
-            id={uniqImgID}
-            className="carousel-item relative w-full"
-            key={uniqImgID}
-          >
-            <LazyLoadImage
-              src={image || defaultImage}
-              alt={`Imagem da propriedade ${imgIndex + 1}`}
-              className="w-full h-48 object-cover"
-              onError={(e) => (e.currentTarget.src = defaultImage)}
-              loading="lazy"
-            />
-
-            <div className="absolute left-5 right-5 top-1/2 flex -translate-y-1/2 transform justify-between">
-              <a
-                href={`#slide-${index}-${
-                  imgIndex === 0 ? validImages.length - 1 : imgIndex - 1
-                }`}
-                className="btn btn-circle"
-              >
-                ❮
-              </a>
-              <a
-                href={`#slide-${index}-${(imgIndex + 1) % validImages.length}`}
-                className="btn btn-circle"
-              >
-                ❯
-              </a>
-            </div>
+        {validImages.length > 1 && (
+          <div className="absolute inset-x-2 top-1/2 -translate-y-1/2 flex justify-between">
+            <button
+              type="button"
+              aria-label="Foto anterior"
+              className="btn btn-circle btn-xs bg-base-100/80 border-0"
+              onClick={() =>
+                setImgIndex(
+                  (prev) => (prev - 1 + validImages.length) % validImages.length
+                )
+              }
+            >
+              ❮
+            </button>
+            <button
+              type="button"
+              aria-label="Próxima foto"
+              className="btn btn-circle btn-xs bg-base-100/80 border-0"
+              onClick={() =>
+                setImgIndex((prev) => (prev + 1) % validImages.length)
+              }
+            >
+              ❯
+            </button>
           </div>
-        );
-      });
-    };
+        )}
+        {validImages.length > 1 && (
+          <span className="badge badge-xs bg-base-100/80 border-0 absolute bottom-2 right-2">
+            {safeIndex + 1}/{validImages.length}
+          </span>
+        )}
+      </figure>
 
-    return (
-      <div className="card w-80 bg-base-100 shadow-xl">
-        <figure>
-          <div className="carousel w-full">{renderCarousel()}</div>
-        </figure>
-
-        <div className="card-body">
-          <h2 className="card-title">
-            {parseInt(price).toLocaleString("pt-BR", {
-              style: "currency",
-              currency: "BRL",
-            }) || "Preço não disponível"}
-            {isNew() && <div className="badge badge-success">{isNew()}</div>}
-          </h2>
-          {renderDistance() && <p className="text-sm">{renderDistance()}</p>}
-          <p className="text-sm">{renderDescription()}</p>
-          <p className="text-sm text-gray-500">
-            {address || "Endereço não disponível"}
-          </p>
-          <div className="card-actions justify-end">
-            {link ? (
-              <a
-                href={link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-primary"
-              >
-                Ver Detalhes
-              </a>
-            ) : (
-              <a href="#" className="btn btn-primary disabled">
-                Detalhes não disponíveis
-              </a>
+      <div className="card-body p-4 gap-1.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="card-title text-lg">
+            {formatBrlFromCents(property.priceCents)}
+            {property.transactionType === "rent" && property.priceCents && (
+              <span className="text-xs font-normal opacity-70">/mês</span>
             )}
-          </div>
+          </h2>
+          {pricePerM2 && property.transactionType === "sale" && (
+            <span className="text-xs opacity-60">
+              R$ {pricePerM2.toLocaleString("pt-BR")}/m²
+            </span>
+          )}
+        </div>
+
+        {hasPriceDrop && property.previousPriceCents && (
+          <p className="text-xs line-through opacity-50">
+            Antes: {formatBrlFromCents(property.previousPriceCents)}
+          </p>
+        )}
+
+        {extraFees && <p className="text-xs opacity-70">{extraFees}</p>}
+
+        {property.distanceToCenterKm !== null && (
+          <p className="text-xs font-medium text-primary">
+            📍 {property.distanceToCenterKm.toFixed(1)} km do centro
+          </p>
+        )}
+
+        <p className="text-sm font-medium min-h-[1.25rem]">
+          {specs || "Detalhes não informados"}
+        </p>
+
+        <p className="text-sm text-base-content/70 line-clamp-2">
+          {locationLabel}
+        </p>
+
+        <div className="card-actions items-center justify-between mt-2 pt-2 border-t border-base-200">
+          <span className="text-xs opacity-60">
+            {relativeDate ? `Atualizado ${relativeDate}` : ""}
+          </span>
+          <a
+            href={property.canonicalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-primary btn-sm"
+          >
+            Ver anúncio
+          </a>
         </div>
       </div>
-    );
-  }
-);
+    </article>
+  );
+});
+
+PropertyCard.displayName = "PropertyCard";
 
 export default PropertyCard;

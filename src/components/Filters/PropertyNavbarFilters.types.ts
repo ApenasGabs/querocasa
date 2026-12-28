@@ -1,15 +1,9 @@
-import { Filters } from "./PropertyFilters.types";
-
-type FilterPropName = keyof Filters;
-
-export interface filterListProps {
-  label: string;
-  type: "number" | "text" | "range";
-  propName: FilterPropName;
-  placeholder: string | string[];
-}
+import { ReactNode } from "react";
+import { ListingFilters } from "../../services/dataService";
 
 export interface PropertyNavbarFiltersProps {
-  onFilterChange: (filters: Filters) => void;
-  navbarEndButton?: JSX.Element;
+  filters: ListingFilters;
+  onFilterChange: (next: ListingFilters) => void;
+  onResetFilters: () => void;
+  navbarEndButton?: ReactNode;
 }
