@@ -1,5 +1,6 @@
 export type ListingSource = "zap" | "olx" | "vivareal" | "chavesnamao";
 export type TransactionType = "sale" | "rent";
+export type PropertyType = "house" | "apartment" | "kitnet" | "other";
 export type SortOption =
   | "recent"
   | "price_asc"
@@ -11,6 +12,7 @@ export interface Listing {
   id: string;
   source: ListingSource;
   transactionType: TransactionType;
+  propertyType: PropertyType;
   canonicalUrl: string;
   originalUrl: string;
   fingerprint: string;
@@ -40,6 +42,7 @@ export interface Listing {
 
 export interface ListingFilters {
   transactionType: TransactionType;
+  propertyType?: PropertyType | "";
   source?: ListingSource | "";
   minPrice?: number | null;
   maxPrice?: number | null;
@@ -87,6 +90,7 @@ export const defaultFilters = (
   transactionType: TransactionType = "sale"
 ): ListingFilters => ({
   transactionType,
+  propertyType: "",
   source: "",
   minPrice: null,
   maxPrice: null,
@@ -110,6 +114,7 @@ export async function fetchListings(
   params.set("sort", filters.sort);
   params.set("page", String(filters.page));
   params.set("limit", String(filters.limit));
+  if (filters.propertyType) params.set("propertyType", filters.propertyType);
   if (filters.source) params.set("source", filters.source);
   if (filters.minPrice && filters.minPrice > 0) {
     params.set("minPrice", String(filters.minPrice));

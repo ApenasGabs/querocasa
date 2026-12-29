@@ -18,6 +18,13 @@ const SOURCE_LABELS: Record<Listing["source"], string> = {
   chavesnamao: "Chaves na Mão",
 };
 
+const PROPERTY_TYPE_LABELS: Record<Listing["propertyType"], string> = {
+  house: "Casa",
+  apartment: "Apto",
+  kitnet: "Kitnet",
+  other: "Imóvel",
+};
+
 const PropertyCard: React.FC<PropertyCardProps> = memo(({ property }) => {
   const [imgIndex, setImgIndex] = useState(0);
   const validImages =
@@ -93,9 +100,12 @@ const PropertyCard: React.FC<PropertyCardProps> = memo(({ property }) => {
             }
           }}
         />
-        <div className="absolute top-2 left-2 flex gap-1">
+        <div className="absolute top-2 left-2 flex gap-1 flex-wrap">
           <span className="badge badge-neutral badge-sm">
             {SOURCE_LABELS[property.source] || property.source}
+          </span>
+          <span className="badge badge-ghost badge-sm bg-base-100/90">
+            {PROPERTY_TYPE_LABELS[property.propertyType] || "Imóvel"}
           </span>
           {isRecent && <span className="badge badge-success badge-sm">Novo</span>}
           {hasPriceDrop && (

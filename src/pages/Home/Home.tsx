@@ -11,6 +11,7 @@ import {
   ListingFilters,
   ListingSource,
   ListingsResponse,
+  PropertyType,
   SortOption,
   TransactionType,
 } from "../../services/dataService";
@@ -28,6 +29,12 @@ const VALID_SOURCES: ListingSource[] = [
   "vivareal",
   "chavesnamao",
 ];
+const VALID_PROPERTY_TYPES: PropertyType[] = [
+  "house",
+  "apartment",
+  "kitnet",
+  "other",
+];
 
 function readFiltersFromUrl(): ListingFilters {
   const params = new URLSearchParams(window.location.search);
@@ -43,6 +50,12 @@ function readFiltersFromUrl(): ListingFilters {
   )
     ? (rawSource as ListingSource)
     : "";
+  const rawPropertyType = params.get("imovel");
+  const propertyTypeParam: PropertyType | "" = VALID_PROPERTY_TYPES.includes(
+    rawPropertyType as PropertyType
+  )
+    ? (rawPropertyType as PropertyType)
+    : "";
   const parseNum = (v: string | null): number | null => {
     if (!v) return null;
     const n = Number.parseInt(v, 10);
@@ -50,6 +63,7 @@ function readFiltersFromUrl(): ListingFilters {
   };
   return {
     transactionType,
+    propertyType: propertyTypeParam,
     source: sourceParam,
     minPrice: parseNum(params.get("min")),
     maxPrice: parseNum(params.get("max")),
@@ -68,6 +82,7 @@ function readFiltersFromUrl(): ListingFilters {
 function writeFiltersToUrl(filters: ListingFilters): void {
   const params = new URLSearchParams();
   if (filters.transactionType === "rent") params.set("tipo", "aluguel");
+  if (filters.propertyType) params.set("imovel", filters.propertyType);
   if (filters.source) params.set("portal", filters.source);
   if (filters.minPrice) params.set("min", String(filters.minPrice));
   if (filters.maxPrice) params.set("max", String(filters.maxPrice));
@@ -158,7 +173,7 @@ const Home = () => {
       {loading
         ? "Buscando..."
         : `${response?.total ?? 0} ${
-            (response?.total ?? 0) === 1 ? "casa" : "casas"
+            (response?.total ?? 0) === 1 ? "imóvel" : "imóveis"
           }`}
     </span>,
     ...(lastUpdatedLabel
@@ -249,8 +264,8 @@ const Home = () => {
                   Nenhum imóvel encontrado
                 </h2>
                 <p className="text-sm opacity-70 mb-4">
-                  Ajuste os filtros ou limpe a busca para visualizar todas as
-                  casas disponíveis em Campinas.
+                  Ajuste os filtros ou limpe a busca para visualizar todos os
+                  imóveis disponíveis em Campinas.
                 </p>
                 <button
                   type="button"

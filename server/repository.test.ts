@@ -158,4 +158,43 @@ describe("ListingRepository", () => {
     expect(res.items[0].canonicalUrl).toContain("casa-nova");
     expect(res.items[1].canonicalUrl).toContain("casa-antiga");
   });
+
+  it("filters by propertyType and minimum parking spaces", async () => {
+    await repo.upsertListingsBatch("olx", "rent", [
+      {
+        canonicalUrl: "https://sp.olx.com.br/grande-campinas/imoveis/casa-2-vagas",
+        title: "Casa para alugar",
+        propertyType: "house",
+        price: "R$ 3.500",
+        parkingSpaces: 2,
+      },
+      {
+        canonicalUrl: "https://sp.olx.com.br/grande-campinas/imoveis/apto-1-vaga",
+        title: "Apartamento para alugar",
+        propertyType: "apartment",
+        price: "R$ 2.600",
+        parkingSpaces: 1,
+      },
+      {
+        canonicalUrl: "https://sp.olx.com.br/grande-campinas/imoveis/kitnet-0-vaga",
+        title: "Kitnet para alugar",
+        propertyType: "kitnet",
+        price: "R$ 1.300",
+        parkingSpaces: 0,
+      },
+    ]);
+
+    expect(
+      repo.queryListings({ transactionType: "rent", propertyType: "apartment" }).total
+    ).toBe(1);
+    expect(
+      repo.queryListings({ transactionType: "rent", propertyType: "kitnet" }).total
+    ).toBe(1);
+    expect(
+      repo.queryListings({ transactionType: "rent", parking: 2 }).total
+    ).toBe(1);
+    expect(
+      repo.queryListings({ transactionType: "rent", parking: 1 }).total
+    ).toBe(2);
+  });
 });

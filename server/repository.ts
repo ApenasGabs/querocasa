@@ -13,6 +13,7 @@ import type {
   ListingRecord,
   ListingSource,
   ListingsResponse,
+  PropertyType,
   RawListingInput,
   TransactionType,
 } from "./types.ts";
@@ -72,13 +73,13 @@ export class ListingRepository {
 
     const insertListing = this.db.prepare(`
       INSERT INTO listings (
-        id, source, transaction_type, canonical_url, original_url, fingerprint,
+        id, source, transaction_type, property_type, canonical_url, original_url, fingerprint,
         title, address_raw, street, neighborhood, neighborhood_norm, search_text_norm,
         city, state, price_cents, condo_fee_cents, iptu_cents, area_m2, rooms, bathrooms,
         parking_spaces, images_json, advertisers_json, lat, lon, distance_to_center_km,
         published_at, first_seen_at, last_seen_at, status, consecutive_misses, raw_json
       ) VALUES (
-        ?, ?, ?, ?, ?, ?,
+        ?, ?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?, ?,
@@ -89,6 +90,7 @@ export class ListingRepository {
     const updateListing = this.db.prepare(`
       UPDATE listings SET
         original_url = ?,
+        property_type = CASE WHEN ? = 'other' AND property_type != 'other' THEN property_type ELSE ? END,
         fingerprint = ?,
         title = COALESCE(?, title),
         address_raw = ?,
@@ -181,6 +183,7 @@ export class ListingRepository {
             id,
             source,
             transactionType,
+            normalized.propertyType,
             normalized.canonicalUrl,
             normalized.originalUrl,
             normalized.fingerprint,
@@ -229,6 +232,8 @@ export class ListingRepository {
 
           updateListing.run(
             normalized.originalUrl,
+            normalized.propertyType,
+            normalized.propertyType,
             normalized.fingerprint,
             normalized.title,
             normalized.addressRaw,
@@ -438,6 +443,10 @@ export class ListingRepository {
       whereClauses.push("l.transaction_type = ?");
       params.push(filters.transactionType);
     }
+    if (filters.propertyType) {
+      whereClauses.push("l.property_type = ?");
+      params.push(filters.propertyType);
+    }
     if (filters.source) {
       whereClauses.push("l.source = ?");
       params.push(filters.source);
@@ -527,6 +536,7 @@ export class ListingRepository {
       id: String(row.id),
       source: String(row.source) as ListingSource,
       transactionType: String(row.transaction_type) as TransactionType,
+      propertyType: String(row.property_type || "house") as PropertyType,
       canonicalUrl: String(row.canonical_url),
       originalUrl: String(row.original_url),
       fingerprint: String(row.fingerprint),
