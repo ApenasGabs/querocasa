@@ -436,7 +436,7 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
         onKeyDown={(e) => {
           if (e.key === "Enter") applyDraft();
         }}
-        className={`${INPUT_CLASS} ${widthClass} shrink-0 px-2.5`}
+        className={`${INPUT_CLASS} ${widthClass} shrink-0 px-2`}
       />
       <input
         type="number"
@@ -453,7 +453,7 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
         onKeyDown={(e) => {
           if (e.key === "Enter") applyDraft();
         }}
-        className={`${INPUT_CLASS} ${widthClass} shrink-0 px-2.5`}
+        className={`${INPUT_CLASS} ${widthClass} shrink-0 px-2`}
       />
     </>
   );
@@ -469,7 +469,7 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
           value={draft.q}
           locations={locations}
           placeholder="Bairro ou endereço..."
-          className="flex-1 min-w-[145px] max-w-[240px]"
+          className="flex-1 min-w-[120px] max-w-[240px]"
           onChange={(q) => setDraft((prev) => ({ ...prev, q }))}
           onSubmit={(overrideQuery) =>
             applyDraft(
@@ -478,7 +478,7 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
           }
         />
 
-        {renderPriceInputs("w-[82px] 2xl:w-[92px]")}
+        {renderPriceInputs("w-[80px] 2xl:w-[92px]")}
 
         <CompactSelect
           ariaLabel="Tipo de imóvel"
@@ -489,6 +489,7 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
           onChange={(val) =>
             applyDraft({ propertyType: val as PropertyType | "" })
           }
+          className="shrink-0"
         />
 
         <CompactSelect
