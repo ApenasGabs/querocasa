@@ -11,10 +11,11 @@ describe("getPropertyGridClassName", () => {
     expect(classes).toContain("gap-4");
   });
 
-  it("uses 2 columns on desktop and tablet when map split-screen is visible", () => {
+  it("uses 2 columns on desktop xl and 1 column on tablet/mobile when map split-screen is visible", () => {
     const classes = getPropertyGridClassName(true);
     expect(classes).toContain("grid-cols-1");
-    expect(classes).toContain("md:grid-cols-2");
+    expect(classes).toContain("xl:grid-cols-2");
+    expect(classes).not.toContain("md:grid-cols-2");
     expect(classes).not.toContain("xl:grid-cols-4");
     expect(classes).toContain("gap-4");
   });

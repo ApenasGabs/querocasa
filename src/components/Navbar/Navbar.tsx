@@ -9,6 +9,7 @@ interface NavbarProps {
   countText?: string;
   freshnessFull?: string | null;
   freshnessCompact?: string | null;
+  hideMobileMeta?: boolean;
 }
 
 const Navbar = ({
@@ -19,6 +20,7 @@ const Navbar = ({
   countText,
   freshnessFull,
   freshnessCompact,
+  hideMobileMeta = false,
 }: NavbarProps) => {
   if (removeHomeButton) {
     return (
@@ -38,7 +40,7 @@ const Navbar = ({
   }
 
   return (
-    <header className="bg-[var(--color-bg-surface)] border-b border-[var(--color-border-subtle)] text-[var(--color-text-primary)]">
+    <header className="relative z-30 bg-[var(--color-bg-surface)] border-b border-[var(--color-border-subtle)] text-[var(--color-text-primary)]">
       <div className="mx-auto w-full px-3.5 md:px-6 py-2 lg:py-0 lg:min-h-[64px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2">
         <div className="order-1 flex items-center shrink-0 lg:mr-auto">
           <a
@@ -68,7 +70,9 @@ const Navbar = ({
         {countText && (
           <span
             data-testid="listing-count"
-            className="order-5 md:order-4 lg:order-3 w-full md:w-auto text-[14px] font-medium text-[var(--color-text-secondary)] whitespace-nowrap"
+            className={`${
+              hideMobileMeta ? "hidden md:inline" : ""
+            } order-5 md:order-4 lg:order-3 w-full md:w-auto text-[14px] font-medium text-[var(--color-text-secondary)] whitespace-nowrap`}
           >
             {countText}
           </span>
@@ -77,7 +81,9 @@ const Navbar = ({
         {freshnessFull && (
           <span
             data-testid="freshness-badge"
-            className="order-2 md:order-5 lg:order-4 ml-auto md:ml-0 inline-flex h-[30px] items-center gap-1.5 rounded-full bg-[var(--color-status-success-soft)] px-2.5 lg:px-3 text-[12px] font-semibold text-[var(--color-status-success)] whitespace-nowrap shrink-0"
+            className={`${
+              hideMobileMeta ? "hidden md:inline-flex" : "inline-flex"
+            } order-2 md:order-5 lg:order-4 ml-auto md:ml-0 h-[30px] items-center gap-1.5 rounded-full bg-[var(--color-status-success-soft)] px-2.5 lg:px-3 text-[12px] font-semibold text-[var(--color-status-success)] whitespace-nowrap shrink-0`}
           >
             <span
               className="h-2 w-2 rounded-full bg-[var(--color-status-success)] shrink-0"
