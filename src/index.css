@@ -1,9 +1,67 @@
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root,
+[data-theme="light"] {
+  --color-brand-primary: #0f766e;
+  --color-brand-on-primary: #ffffff;
+  --color-brand-primary-soft: #ccfbf1;
+  --color-brand-accent: #b45309;
+  --color-brand-accent-soft: #fef3c7;
+  --color-bg-page: #f8fafc;
+  --color-bg-surface: #ffffff;
+  --color-bg-subtle: #f1f5f9;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-border-default: #0f172a18;
+  --color-border-subtle: #0f172a10;
+  --color-status-success: #065f46;
+  --color-status-success-soft: #d1fae5;
+  --color-status-error: #b91c1c;
+  --color-status-error-soft: #fee2e2;
+  --color-overlay-scrim: #0f172a80;
+  --color-overlay-badge-dark: #0f172ae6;
+  --color-overlay-on-badge-dark: #ffffff;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --color-brand-primary: #2dd4bf;
+  --color-brand-on-primary: #042f2e;
+  --color-brand-primary-soft: #134e4a;
+  --color-brand-accent: #fbbf24;
+  --color-brand-accent-soft: #451a03;
+  --color-bg-page: #0b1120;
+  --color-bg-surface: #111827;
+  --color-bg-subtle: #1e293b;
+  --color-text-primary: #f8fafc;
+  --color-text-secondary: #94a3b8;
+  --color-border-default: #f8fafc19;
+  --color-border-subtle: #f8fafc14;
+  --color-status-success: #6ee7b7;
+  --color-status-success-soft: #064e3b;
+  --color-status-error: #fca5a5;
+  --color-status-error-soft: #450a0a;
+  --color-overlay-scrim: #020617b3;
+  --color-overlay-badge-dark: #020617e6;
+  --color-overlay-on-badge-dark: #f8fafc;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+      Roboto, sans-serif;
+    font-size: 16px;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-bg-page);
+    color: var(--color-text-primary);
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+      Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}

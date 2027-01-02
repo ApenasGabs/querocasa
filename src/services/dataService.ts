@@ -217,3 +217,40 @@ export function formatRelativeDate(isoDate: string | null | undefined): string |
     year: "2-digit",
   });
 }
+
+function normalizeCount(count: number | null | undefined): number {
+  if (count === null || count === undefined || !Number.isFinite(count) || count < 0) {
+    return 0;
+  }
+  return Math.floor(count);
+}
+
+/** Formats dynamic listing count with pt-BR grouping and singular/plural noun. */
+export function formatListingCount(
+  total: number | null | undefined,
+  loading = false
+): string {
+  if (loading) return "Buscando...";
+  const safeTotal = normalizeCount(total);
+  const formatted = safeTotal.toLocaleString("pt-BR");
+  return `${formatted} ${safeTotal === 1 ? "imóvel" : "imóveis"}`;
+}
+
+/** Formats tab counts with pt-BR grouping (e.g. 1.098). */
+export function formatTabCount(count: number | null | undefined): string {
+  return normalizeCount(count).toLocaleString("pt-BR");
+}
+
+/** Formats the header freshness badge label in full or compact mode. */
+export function formatFreshnessLabel(
+  relativeDate: string | null | undefined,
+  compact = false
+): string | null {
+  if (!relativeDate) return null;
+  const trimmed = relativeDate.trim();
+  if (!trimmed) return null;
+  if (compact) {
+    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+  }
+  return `Coleta ${trimmed}`;
+}

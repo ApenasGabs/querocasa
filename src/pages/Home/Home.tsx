@@ -7,7 +7,10 @@ import ThemeSelector from "../../components/ThemeSelector/ThemeSelector";
 import {
   defaultFilters,
   fetchListings,
+  formatFreshnessLabel,
+  formatListingCount,
   formatRelativeDate,
+  formatTabCount,
   ListingFilters,
   ListingSource,
   ListingsResponse,
@@ -149,45 +152,54 @@ const Home = () => {
 
   const counts = response?.counts ?? { sale: 0, rent: 0 };
   const lastUpdatedLabel = formatRelativeDate(response?.lastUpdatedAt);
+  const freshnessFull = formatFreshnessLabel(lastUpdatedLabel, false);
+  const freshnessCompact = formatFreshnessLabel(lastUpdatedLabel, true);
+  const countText = formatListingCount(response?.total, loading);
 
-  const topLinks = [
-    <div key="tabs" role="tablist" className="tabs tabs-boxed">
+  const transactionTabs = (
+    <div
+      role="tablist"
+      aria-label="Tipo de transação"
+      className="grid grid-cols-2 md:inline-flex w-full md:w-auto items-center rounded-token-md border border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)] p-0.5 gap-1"
+    >
       <button
         type="button"
         role="tab"
-        className={`tab ${filters.transactionType === "sale" ? "tab-active" : ""}`}
+        aria-selected={filters.transactionType === "sale"}
         onClick={() => handleTransactionChange("sale")}
+        className={`inline-flex min-h-[44px] items-center justify-center rounded-token-sm px-3 lg:px-4 text-[14px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)] ${
+          filters.transactionType === "sale"
+            ? "bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)]"
+            : "bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+        }`}
       >
-        Comprar ({counts.sale})
+        Comprar ({formatTabCount(counts.sale)})
       </button>
       <button
         type="button"
         role="tab"
-        className={`tab ${filters.transactionType === "rent" ? "tab-active" : ""}`}
+        aria-selected={filters.transactionType === "rent"}
         onClick={() => handleTransactionChange("rent")}
+        className={`inline-flex min-h-[44px] items-center justify-center rounded-token-sm px-3 lg:px-4 text-[14px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)] ${
+          filters.transactionType === "rent"
+            ? "bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)]"
+            : "bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+        }`}
       >
-        Alugar ({counts.rent})
+        Alugar ({formatTabCount(counts.rent)})
       </button>
-    </div>,
-    <span key="count" className="text-sm font-medium px-2">
-      {loading
-        ? "Buscando..."
-        : `${response?.total ?? 0} ${
-            (response?.total ?? 0) === 1 ? "imóvel" : "imóveis"
-          }`}
-    </span>,
-    ...(lastUpdatedLabel
-      ? [
-          <span key="updated" className="badge badge-outline badge-sm">
-            Coleta {lastUpdatedLabel}
-          </span>,
-        ]
-      : []),
-  ];
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-base-200/40">
-      <Navbar navbarEndButton={<ThemeSelector />} links={topLinks} />
+    <div className="min-h-screen bg-[var(--color-bg-page)] text-[var(--color-text-primary)]">
+      <Navbar
+        tabsSlot={transactionTabs}
+        countText={countText}
+        freshnessFull={freshnessFull}
+        freshnessCompact={freshnessCompact}
+        navbarEndButton={<ThemeSelector />}
+      />
       <PropertyNavbarFilters
         filters={filters}
         onFilterChange={updateFilters}
