@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   ArrowRight,
+  List,
   RotateCcw,
   Search,
   TriangleAlert,
@@ -12,6 +13,7 @@ import {
 } from "../../components/Filters/filterHelpers";
 import PropertyNavbarFilters from "../../components/Filters/PropertyNavbarFilters";
 import PropertyMap from "../../components/Map/Map";
+import { toggleMapState } from "../../components/Map/mapHelpers";
 import Navbar from "../../components/Navbar/Navbar";
 import PropertyList from "../../components/PropertyList/PropertyList";
 import { getPropertyGridClassName } from "../../components/PropertyList/propertyListHelpers";
@@ -136,62 +138,108 @@ const Home = () => {
   );
 
   const transactionTabs = (
-    <div
-      role="tablist"
-      aria-label="Tipo de transação"
-      className="grid grid-cols-2 md:inline-flex w-full md:w-auto items-center rounded-token-md border border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)] p-0.5 gap-1"
-    >
-      <button
-        type="button"
-        role="tab"
-        aria-selected={filters.transactionType === "sale"}
-        onClick={() => handleTransactionChange("sale")}
-        className={`inline-flex min-h-[44px] items-center justify-center rounded-token-sm px-3 lg:px-4 text-[14px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)] ${
-          filters.transactionType === "sale"
-            ? "bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)]"
-            : "bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-        }`}
+    <div className="flex w-full items-center gap-2 md:w-auto">
+      <div
+        role="tablist"
+        aria-label="Tipo de transação"
+        className={`grid grid-cols-2 md:inline-flex ${
+          showMap ? "flex-1 min-w-0" : "w-full"
+        } md:w-auto items-center rounded-token-md border border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)] p-0.5 gap-1`}
       >
-        Comprar ({formatTabCount(counts.sale)})
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={filters.transactionType === "rent"}
-        onClick={() => handleTransactionChange("rent")}
-        className={`inline-flex min-h-[44px] items-center justify-center rounded-token-sm px-3 lg:px-4 text-[14px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)] ${
-          filters.transactionType === "rent"
-            ? "bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)]"
-            : "bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-        }`}
-      >
-        Alugar ({formatTabCount(counts.rent)})
-      </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={filters.transactionType === "sale"}
+          onClick={() => handleTransactionChange("sale")}
+          className={`inline-flex min-h-[44px] items-center justify-center rounded-token-sm px-3 lg:px-4 text-[14px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)] ${
+            filters.transactionType === "sale"
+              ? "bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)]"
+              : "bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+          }`}
+        >
+          <span>Comprar</span>
+          <span className={showMap ? "hidden md:inline" : ""}>
+            &nbsp;({formatTabCount(counts.sale)})
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={filters.transactionType === "rent"}
+          onClick={() => handleTransactionChange("rent")}
+          className={`inline-flex min-h-[44px] items-center justify-center rounded-token-sm px-3 lg:px-4 text-[14px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)] ${
+            filters.transactionType === "rent"
+              ? "bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)]"
+              : "bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+          }`}
+        >
+          <span>Alugar</span>
+          <span className={showMap ? "hidden md:inline" : ""}>
+            &nbsp;({formatTabCount(counts.rent)})
+          </span>
+        </button>
+      </div>
+
+      {showMap && (
+        <button
+          type="button"
+          onClick={() => setShowMap((prev) => toggleMapState(prev))}
+          data-testid="mobile-map-list-button"
+          aria-label="Voltar para lista de imóveis"
+          className="inline-flex md:hidden h-[44px] min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-token-sm bg-[var(--color-brand-primary)] px-3.5 text-[14px] font-semibold text-[var(--color-brand-on-primary)] whitespace-nowrap transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)]"
+        >
+          <List className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Lista</span>
+        </button>
+      )}
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg-page)] text-[var(--color-text-primary)]">
+    <div
+      className={
+        showMap
+          ? "h-[100dvh] flex flex-col overflow-hidden md:block md:h-auto md:overflow-visible bg-[var(--color-bg-page)] text-[var(--color-text-primary)]"
+          : "min-h-screen bg-[var(--color-bg-page)] text-[var(--color-text-primary)]"
+      }
+    >
       <Navbar
         tabsSlot={transactionTabs}
         countText={countText}
         freshnessFull={freshnessFull}
         freshnessCompact={freshnessCompact}
         navbarEndButton={<ThemeSelector />}
+        hideMobileMeta={showMap}
       />
-      <PropertyNavbarFilters
-        filters={filters}
-        onFilterChange={updateFilters}
-        onResetFilters={handleResetFilters}
-        showMap={showMap}
-        onToggleMap={() => setShowMap((prev) => !prev)}
-      />
+      <div className={showMap ? "hidden md:block" : ""}>
+        <PropertyNavbarFilters
+          filters={filters}
+          onFilterChange={updateFilters}
+          onResetFilters={handleResetFilters}
+          showMap={showMap}
+          onToggleMap={() => setShowMap((prev) => toggleMapState(prev))}
+        />
+      </div>
 
-      <main className="px-3.5 md:px-6 py-4 md:py-5 lg:py-6">
+      <main
+        className={
+          showMap
+            ? "flex-1 min-h-0 p-0 md:px-6 md:py-5 lg:py-6"
+            : "px-3.5 md:px-6 py-4 md:py-5 lg:py-6"
+        }
+      >
         <div
-          className={`flex flex-col ${showMap ? "lg:flex-row gap-4" : ""}`}
+          className={`flex flex-col ${
+            showMap ? "h-full md:h-auto md:flex-row gap-0 md:gap-4" : ""
+          }`}
         >
-          <section className={showMap ? "w-full lg:w-7/12 xl:w-[60%]" : "w-full"}>
+          <section
+            className={
+              showMap
+                ? "hidden md:block md:w-1/2 lg:w-7/12 xl:w-[60%] min-w-0"
+                : "w-full"
+            }
+          >
             {viewState === "loading" && (
               <div data-testid="loading-state">
                 <p
@@ -326,10 +374,12 @@ const Home = () => {
           </section>
 
           {showMap && (
-            <aside className="w-full lg:w-5/12 xl:w-[40%] lg:sticky lg:top-4 self-start">
+            <aside className="h-full w-full md:h-auto md:w-1/2 lg:w-5/12 xl:w-[40%] md:sticky md:top-4 md:self-start min-w-0">
               <PropertyMap
                 properties={response?.items ?? []}
                 maxDistanceKm={filters.maxDistanceKm}
+                totalCount={response?.total ?? null}
+                onSwitchToList={() => setShowMap(false)}
               />
             </aside>
           )}
