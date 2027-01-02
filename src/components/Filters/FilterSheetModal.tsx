@@ -115,7 +115,7 @@ const FilterSheetModal: React.FC<FilterSheetModalProps> = ({
       }}
     >
       <div
-        className="relative flex max-h-[90vh] w-full md:max-w-lg flex-col overflow-hidden rounded-t-token-lg md:rounded-token-lg bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] shadow-2xl border border-[var(--color-border-subtle)]"
+        className="relative flex max-h-[90dvh] w-full md:max-w-lg flex-col overflow-hidden rounded-t-token-lg md:rounded-token-lg bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] shadow-2xl border border-[var(--color-border-subtle)]"
         data-testid="filters-sheet-panel"
       >
         <div
