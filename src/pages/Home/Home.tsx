@@ -1,3 +1,10 @@
+import {
+  ArrowLeft,
+  ArrowRight,
+  RotateCcw,
+  Search,
+  TriangleAlert,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   buildSearchFromFilters,
@@ -7,6 +14,7 @@ import PropertyNavbarFilters from "../../components/Filters/PropertyNavbarFilter
 import PropertyMap from "../../components/Map/Map";
 import Navbar from "../../components/Navbar/Navbar";
 import PropertyList from "../../components/PropertyList/PropertyList";
+import { getPropertyGridClassName } from "../../components/PropertyList/propertyListHelpers";
 import ThemeSelector from "../../components/ThemeSelector/ThemeSelector";
 import {
   defaultFilters,
@@ -19,6 +27,13 @@ import {
   ListingsResponse,
   TransactionType,
 } from "../../services/dataService";
+import {
+  formatErrorDisplayMessage,
+  getNextPage,
+  getPaginationState,
+  getShowAllFilters,
+  resolveHomeViewState,
+} from "./homeHelpers";
 
 function readFiltersFromUrl(): ListingFilters {
   return readFiltersFromSearch(window.location.search);
@@ -26,7 +41,9 @@ function readFiltersFromUrl(): ListingFilters {
 
 function writeFiltersToUrl(filters: ListingFilters): void {
   const query = buildSearchFromFilters(filters);
-  const nextUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname;
+  const nextUrl = query
+    ? `${window.location.pathname}?${query}`
+    : window.location.pathname;
   window.history.replaceState(null, "", nextUrl);
 }
 
@@ -38,6 +55,7 @@ const Home = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showMap, setShowMap] = useState(false);
+  const [retryToken, setRetryToken] = useState(0);
 
   const updateFilters = useCallback((next: ListingFilters) => {
     setFilters(next);
@@ -56,6 +74,27 @@ const Home = () => {
     updateFilters(defaultFilters(filters.transactionType));
   };
 
+  const handleShowAllListings = () => {
+    updateFilters(getShowAllFilters(filters, response?.counts));
+  };
+
+  const handleRetry = () => {
+    setRetryToken((prev) => prev + 1);
+  };
+
+  const handlePageChange = (direction: "prev" | "next") => {
+    const targetPage = getNextPage(
+      filters.page,
+      direction,
+      response?.totalPages ?? 1
+    );
+    if (targetPage === filters.page) return;
+    updateFilters({ ...filters, page: targetPage });
+    if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -67,7 +106,9 @@ const Home = () => {
       })
       .catch((err) => {
         if ((err as Error).name !== "AbortError") {
-          setError(err instanceof Error ? err.message : "Erro ao carregar imóveis");
+          setError(
+            err instanceof Error ? err.message : "Erro ao carregar imóveis"
+          );
         }
       })
       .finally(() => {
@@ -75,13 +116,24 @@ const Home = () => {
       });
 
     return () => controller.abort();
-  }, [filters]);
+  }, [filters, retryToken]);
 
   const counts = response?.counts ?? { sale: 0, rent: 0 };
   const lastUpdatedLabel = formatRelativeDate(response?.lastUpdatedAt);
   const freshnessFull = formatFreshnessLabel(lastUpdatedLabel, false);
   const freshnessCompact = formatFreshnessLabel(lastUpdatedLabel, true);
   const countText = formatListingCount(response?.total, loading);
+
+  const viewState = resolveHomeViewState({
+    loading,
+    error,
+    itemCount: response?.items.length ?? 0,
+  });
+
+  const pagination = getPaginationState(
+    response?.page ?? filters.page,
+    response?.totalPages ?? 1
+  );
 
   const transactionTabs = (
     <div
@@ -135,83 +187,146 @@ const Home = () => {
         onToggleMap={() => setShowMap((prev) => !prev)}
       />
 
-      <main className="p-4 lg:p-6">
+      <main className="px-3.5 md:px-6 py-4 md:py-5 lg:py-6">
         <div
-          className={`flex flex-col ${
-            showMap ? "lg:flex-row gap-4" : ""
-          }`}
+          className={`flex flex-col ${showMap ? "lg:flex-row gap-4" : ""}`}
         >
-          <section className={showMap ? "w-full lg:w-2/3" : "w-full"}>
-            {error && (
-              <div className="alert alert-error mb-4">
-                <span>{error}</span>
+          <section className={showMap ? "w-full lg:w-7/12 xl:w-[60%]" : "w-full"}>
+            {viewState === "loading" && (
+              <div data-testid="loading-state">
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="mb-4 text-[14px] font-medium text-[var(--color-text-secondary)]"
+                >
+                  Buscando imóveis em Campinas
+                </p>
+                <div className={getPropertyGridClassName(showMap)}>
+                  {Array.from({ length: 8 }).map((_, index) => (
+                    <div
+                      key={index}
+                      className="flex flex-col overflow-hidden rounded-token-md border border-[var(--color-border-default)] bg-[var(--color-bg-surface)]"
+                    >
+                      <div className="h-48 w-full animate-pulse bg-[var(--color-bg-subtle)]" />
+                      <div className="flex flex-col gap-2.5 p-4">
+                        <div className="h-5 w-1/2 animate-pulse rounded-token-sm bg-[var(--color-bg-subtle)]" />
+                        <div className="h-4 w-3/4 animate-pulse rounded-token-sm bg-[var(--color-bg-subtle)]" />
+                        <div className="h-4 w-5/6 animate-pulse rounded-token-sm bg-[var(--color-bg-subtle)]" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
-            {loading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 justify-items-center">
-                {Array.from({ length: 8 }).map((_, index) => (
-                  <div className="flex w-full sm:w-80 flex-col gap-3" key={index}>
-                    <div className="skeleton h-48 w-full" />
-                    <div className="skeleton h-6 w-1/2" />
-                    <div className="skeleton h-4 w-3/4" />
-                    <div className="skeleton h-8 w-full" />
-                  </div>
-                ))}
-              </div>
-            ) : response && response.items.length > 0 ? (
-              <>
-                <PropertyList properties={response.items} />
-                {response.totalPages > 1 && (
-                  <div className="flex items-center justify-center gap-2 mt-6">
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={filters.page <= 1}
-                      onClick={() =>
-                        updateFilters({ ...filters, page: filters.page - 1 })
-                      }
-                    >
-                      Anterior
-                    </button>
-                    <span className="text-sm px-2">
-                      Página {response.page} de {response.totalPages}
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={filters.page >= response.totalPages}
-                      onClick={() =>
-                        updateFilters({ ...filters, page: filters.page + 1 })
-                      }
-                    >
-                      Próxima
-                    </button>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="card bg-base-100 shadow p-8 text-center max-w-lg mx-auto mt-8">
-                <h2 className="text-lg font-bold mb-2">
-                  Nenhum imóvel encontrado
+            {viewState === "error" && (
+              <div
+                role="alert"
+                data-testid="error-state"
+                className="mx-auto mt-4 sm:mt-8 flex max-w-md flex-col items-center rounded-token-lg border border-[var(--color-border-default)] bg-[var(--color-status-error-soft)] p-6 sm:p-8 text-center"
+              >
+                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-bg-surface)] text-[var(--color-status-error)]">
+                  <TriangleAlert className="h-7 w-7" aria-hidden="true" />
+                </div>
+                <h2 className="mb-2 text-[20px] font-semibold leading-[1.2] text-[var(--color-status-error)]">
+                  Falha ao carregar imóveis
                 </h2>
-                <p className="text-sm opacity-70 mb-4">
-                  Ajuste os filtros ou limpe a busca para visualizar todos os
-                  imóveis disponíveis em Campinas.
+                <p className="mb-6 text-[14px] text-[var(--color-text-primary)]">
+                  {error ? formatErrorDisplayMessage(error) : ""}
                 </p>
                 <button
                   type="button"
-                  className="btn btn-primary btn-sm mx-auto"
-                  onClick={handleResetFilters}
+                  onClick={handleRetry}
+                  className="inline-flex h-[44px] min-h-[44px] w-full items-center justify-center gap-2 rounded-token-md bg-[var(--color-status-error)] px-5 text-[16px] font-medium text-[var(--color-bg-surface)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-status-error)]"
                 >
-                  Limpar filtros
+                  <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Tentar novamente</span>
                 </button>
+              </div>
+            )}
+
+            {viewState === "ready" && response && (
+              <>
+                <PropertyList properties={response.items} showMap={showMap} />
+                {pagination.showPagination && (
+                  <nav
+                    aria-label="Paginação"
+                    data-testid="pagination-controls"
+                    className="mt-6 flex flex-wrap items-center justify-center gap-3"
+                  >
+                    <button
+                      type="button"
+                      disabled={!pagination.canPrev}
+                      onClick={() => handlePageChange("prev")}
+                      className={`inline-flex h-[44px] min-h-[44px] items-center justify-center gap-1.5 rounded-token-md border px-4 text-[14px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)] ${
+                        pagination.canPrev
+                          ? "border-[var(--color-border-default)] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]"
+                          : "cursor-not-allowed border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] opacity-60"
+                      }`}
+                    >
+                      <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Anterior</span>
+                    </button>
+
+                    <span className="px-2 text-[14px] font-medium text-[var(--color-text-primary)] whitespace-nowrap">
+                      {pagination.label}
+                    </span>
+
+                    <button
+                      type="button"
+                      disabled={!pagination.canNext}
+                      onClick={() => handlePageChange("next")}
+                      className={`inline-flex h-[44px] min-h-[44px] items-center justify-center gap-1.5 rounded-token-md border px-4 text-[14px] font-semibold transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)] ${
+                        pagination.canNext
+                          ? "border-transparent bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)] hover:opacity-90"
+                          : "cursor-not-allowed border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] opacity-60"
+                      }`}
+                    >
+                      <span>Próxima</span>
+                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </button>
+                  </nav>
+                )}
+              </>
+            )}
+
+            {viewState === "empty" && (
+              <div
+                data-testid="empty-state"
+                className="mx-auto mt-4 sm:mt-8 flex max-w-md flex-col items-center rounded-token-lg border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-6 sm:p-8 text-center"
+              >
+                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-token-lg bg-[var(--color-brand-primary-soft)] text-[var(--color-brand-primary)]">
+                  <Search className="h-7 w-7" aria-hidden="true" />
+                </div>
+                <h2 className="mb-2 text-[20px] font-semibold leading-[1.2] text-[var(--color-text-primary)]">
+                  Nenhum imóvel encontrado
+                </h2>
+                <p className="mb-6 text-[14px] text-[var(--color-text-secondary)]">
+                  Ajuste os filtros ou limpe a busca para ver todos os imóveis em
+                  Campinas
+                </p>
+                <div className="flex w-full flex-col gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="inline-flex h-[44px] min-h-[44px] w-full items-center justify-center rounded-token-md bg-[var(--color-brand-primary)] px-4 text-[16px] font-medium text-[var(--color-brand-on-primary)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)]"
+                  >
+                    Limpar filtros
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleShowAllListings}
+                    className="inline-flex h-[44px] min-h-[44px] w-full items-center justify-center rounded-token-md border border-[var(--color-border-default)] bg-[var(--color-bg-subtle)] px-4 text-[16px] font-medium text-[var(--color-text-primary)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)]"
+                  >
+                    Ver todos os imóveis
+                  </button>
+                </div>
               </div>
             )}
           </section>
 
           {showMap && (
-            <aside className="w-full lg:w-1/3 lg:sticky lg:top-4 self-start">
+            <aside className="w-full lg:w-5/12 xl:w-[40%] lg:sticky lg:top-4 self-start">
               <PropertyMap
                 properties={response?.items ?? []}
                 maxDistanceKm={filters.maxDistanceKm}

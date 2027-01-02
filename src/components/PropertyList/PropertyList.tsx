@@ -1,14 +1,22 @@
 import React from "react";
 import { Listing } from "../../services/dataService";
 import PropertyCard from "../PropertyCard/PropertyCard";
+import { getPropertyGridClassName } from "./propertyListHelpers";
 
 interface PropertyListProps {
   properties: Listing[];
+  showMap?: boolean;
 }
 
-const PropertyList: React.FC<PropertyListProps> = ({ properties }) => {
+const PropertyList: React.FC<PropertyListProps> = ({
+  properties,
+  showMap = false,
+}) => {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 w-full justify-items-center">
+    <div
+      data-testid="property-grid"
+      className={getPropertyGridClassName(showMap)}
+    >
       {properties.map((property) => (
         <PropertyCard key={property.id} property={property} />
       ))}
