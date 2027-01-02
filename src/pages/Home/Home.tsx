@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
+import {
+  buildSearchFromFilters,
+  readFiltersFromSearch,
+} from "../../components/Filters/filterHelpers";
 import PropertyNavbarFilters from "../../components/Filters/PropertyNavbarFilters";
 import PropertyMap from "../../components/Map/Map";
 import Navbar from "../../components/Navbar/Navbar";
@@ -12,93 +16,16 @@ import {
   formatRelativeDate,
   formatTabCount,
   ListingFilters,
-  ListingSource,
   ListingsResponse,
-  PropertyType,
-  SortOption,
   TransactionType,
 } from "../../services/dataService";
 
-const VALID_SORTS: SortOption[] = [
-  "recent",
-  "price_asc",
-  "price_desc",
-  "price_m2_asc",
-  "distance_asc",
-];
-const VALID_SOURCES: ListingSource[] = [
-  "zap",
-  "olx",
-  "vivareal",
-  "chavesnamao",
-];
-const VALID_PROPERTY_TYPES: PropertyType[] = [
-  "house",
-  "apartment",
-  "kitnet",
-  "other",
-];
-
 function readFiltersFromUrl(): ListingFilters {
-  const params = new URLSearchParams(window.location.search);
-  const txParam = params.get("tipo");
-  const transactionType: TransactionType = txParam === "aluguel" ? "rent" : "sale";
-  const rawSort = params.get("ordenar");
-  const sortParam: SortOption = VALID_SORTS.includes(rawSort as SortOption)
-    ? (rawSort as SortOption)
-    : "recent";
-  const rawSource = params.get("portal");
-  const sourceParam: ListingSource | "" = VALID_SOURCES.includes(
-    rawSource as ListingSource
-  )
-    ? (rawSource as ListingSource)
-    : "";
-  const rawPropertyType = params.get("imovel");
-  const propertyTypeParam: PropertyType | "" = VALID_PROPERTY_TYPES.includes(
-    rawPropertyType as PropertyType
-  )
-    ? (rawPropertyType as PropertyType)
-    : "";
-  const parseNum = (v: string | null): number | null => {
-    if (!v) return null;
-    const n = Number.parseInt(v, 10);
-    return Number.isFinite(n) && n > 0 ? n : null;
-  };
-  return {
-    transactionType,
-    propertyType: propertyTypeParam,
-    source: sourceParam,
-    minPrice: parseNum(params.get("min")),
-    maxPrice: parseNum(params.get("max")),
-    minArea: parseNum(params.get("area")),
-    rooms: parseNum(params.get("quartos")),
-    bathrooms: parseNum(params.get("banheiros")),
-    parking: parseNum(params.get("vagas")),
-    q: params.get("q") || "",
-    maxDistanceKm: parseNum(params.get("dist")),
-    sort: sortParam,
-    page: parseNum(params.get("pagina")) || 1,
-    limit: 24,
-  };
+  return readFiltersFromSearch(window.location.search);
 }
 
 function writeFiltersToUrl(filters: ListingFilters): void {
-  const params = new URLSearchParams();
-  if (filters.transactionType === "rent") params.set("tipo", "aluguel");
-  if (filters.propertyType) params.set("imovel", filters.propertyType);
-  if (filters.source) params.set("portal", filters.source);
-  if (filters.minPrice) params.set("min", String(filters.minPrice));
-  if (filters.maxPrice) params.set("max", String(filters.maxPrice));
-  if (filters.minArea) params.set("area", String(filters.minArea));
-  if (filters.rooms) params.set("quartos", String(filters.rooms));
-  if (filters.bathrooms) params.set("banheiros", String(filters.bathrooms));
-  if (filters.parking) params.set("vagas", String(filters.parking));
-  if (filters.q.trim()) params.set("q", filters.q.trim());
-  if (filters.maxDistanceKm) params.set("dist", String(filters.maxDistanceKm));
-  if (filters.sort !== "recent") params.set("ordenar", filters.sort);
-  if (filters.page > 1) params.set("pagina", String(filters.page));
-
-  const query = params.toString();
+  const query = buildSearchFromFilters(filters);
   const nextUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname;
   window.history.replaceState(null, "", nextUrl);
 }
@@ -204,15 +131,8 @@ const Home = () => {
         filters={filters}
         onFilterChange={updateFilters}
         onResetFilters={handleResetFilters}
-        navbarEndButton={
-          <button
-            type="button"
-            onClick={() => setShowMap((prev) => !prev)}
-            className={`btn btn-sm ${showMap ? "btn-primary" : "btn-ghost"}`}
-          >
-            {showMap ? "Ocultar mapa" : "Mapa"}
-          </button>
-        }
+        showMap={showMap}
+        onToggleMap={() => setShowMap((prev) => !prev)}
       />
 
       <main className="p-4 lg:p-6">

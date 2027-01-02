@@ -5,5 +5,7 @@ export interface PropertyNavbarFiltersProps {
   filters: ListingFilters;
   onFilterChange: (next: ListingFilters) => void;
   onResetFilters: () => void;
+  showMap?: boolean;
+  onToggleMap?: () => void;
   navbarEndButton?: ReactNode;
 }
