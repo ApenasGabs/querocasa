@@ -20,6 +20,7 @@ import {
   groupListingsByCoordinate,
   ListingMarkerGroup,
   resolveSelectedCluster,
+  shouldClosePopupOnContainerResize,
 } from "./mapHelpers";
 
 interface MapProps {
@@ -86,7 +87,17 @@ const MapResizeSync: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
       return () => window.clearTimeout(timer);
     }
 
-    const observer = new ResizeObserver(() => {
+    let lastWidth = Math.round(container.getBoundingClientRect().width);
+    const observer = new ResizeObserver((entries) => {
+      const entryWidth =
+        entries[0]?.contentRect.width ?? container.getBoundingClientRect().width;
+      const nextWidth = Math.round(entryWidth);
+      if (shouldClosePopupOnContainerResize(lastWidth, nextWidth)) {
+        map.closePopup();
+      }
+      if (nextWidth > 0) {
+        lastWidth = nextWidth;
+      }
       map.invalidateSize({ animate: false });
     });
     observer.observe(container);
@@ -278,7 +289,7 @@ const PropertyMap: React.FC<MapProps> = ({
   return (
     <div
       data-testid="property-map-container"
-      className="relative h-full min-h-[420px] w-full overflow-hidden md:h-[min(760px,calc(100vh-190px))] lg:h-[min(760px,calc(100vh-150px))] md:rounded-token-lg md:border md:border-[var(--color-border-default)] bg-[var(--color-bg-subtle)]"
+      className="relative isolate z-0 h-full min-h-[420px] w-full overflow-hidden md:h-[min(760px,calc(100vh-190px))] lg:h-[min(760px,calc(100vh-150px))] md:rounded-token-lg md:border md:border-[var(--color-border-default)] bg-[var(--color-bg-subtle)]"
     >
       <MapContainer
         center={CAMPINAS_CENTER}

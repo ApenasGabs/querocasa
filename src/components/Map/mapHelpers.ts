@@ -120,3 +120,19 @@ export function formatMapPeekSummary(
 export function toggleMapState(currentShowMap: boolean): boolean {
   return !currentShowMap;
 }
+
+/** Returns true when a real container width change warrants closing open popups to prevent clipping. */
+export function shouldClosePopupOnContainerResize(
+  previousWidth: number,
+  nextWidth: number
+): boolean {
+  if (
+    !Number.isFinite(previousWidth) ||
+    !Number.isFinite(nextWidth) ||
+    previousWidth <= 0 ||
+    nextWidth <= 0
+  ) {
+    return false;
+  }
+  return Math.abs(nextWidth - previousWidth) >= 2;
+}

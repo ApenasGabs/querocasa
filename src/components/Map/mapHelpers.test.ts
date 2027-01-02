@@ -7,6 +7,7 @@ import {
   formatMapPeekSummary,
   groupListingsByCoordinate,
   resolveSelectedCluster,
+  shouldClosePopupOnContainerResize,
   toggleMapState,
 } from "./mapHelpers";
 
@@ -119,5 +120,14 @@ describe("mapHelpers", () => {
     );
     expect(toggleMapState(false)).toBe(true);
     expect(toggleMapState(true)).toBe(false);
+  });
+
+  it("closes open popup only when container width changes significantly", () => {
+    expect(shouldClosePopupOnContainerResize(557, 352)).toBe(true);
+    expect(shouldClosePopupOnContainerResize(352, 557)).toBe(true);
+    expect(shouldClosePopupOnContainerResize(557, 557)).toBe(false);
+    expect(shouldClosePopupOnContainerResize(557, 558)).toBe(false);
+    expect(shouldClosePopupOnContainerResize(0, 352)).toBe(false);
+    expect(shouldClosePopupOnContainerResize(352, 0)).toBe(false);
   });
 });

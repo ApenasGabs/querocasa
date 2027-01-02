@@ -482,10 +482,11 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
   );
 
   return (
-    <section
-      aria-label="Busca e filtros de imóveis"
-      className="bg-[var(--color-bg-surface)] border-b border-[var(--color-border-subtle)] px-3.5 md:px-6 xl:px-2.5 2xl:px-4 py-2.5"
-    >
+    <>
+      <section
+        aria-label="Busca e filtros de imóveis"
+        className="relative z-20 bg-[var(--color-bg-surface)] border-b border-[var(--color-border-subtle)] px-3.5 md:px-6 xl:px-2.5 2xl:px-4 py-2.5"
+      >
       {/* Desktop (>= 1280px): Single-row filter bar + Mais filtros popover */}
       <div className="hidden xl:flex items-center gap-1 2xl:gap-1.5">
         <SearchAutocompleteInput
@@ -826,6 +827,8 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
         )}
       </div>
 
+      </section>
+
       <FilterSheetModal
         open={sheetOpen}
         initialDraft={draft}
@@ -836,7 +839,7 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
         }}
         onReset={onResetFilters}
       />
-    </section>
+    </>
   );
 };
 

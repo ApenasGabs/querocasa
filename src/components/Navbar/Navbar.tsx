@@ -40,7 +40,7 @@ const Navbar = ({
   }
 
   return (
-    <header className="bg-[var(--color-bg-surface)] border-b border-[var(--color-border-subtle)] text-[var(--color-text-primary)]">
+    <header className="relative z-30 bg-[var(--color-bg-surface)] border-b border-[var(--color-border-subtle)] text-[var(--color-text-primary)]">
       <div className="mx-auto w-full px-3.5 md:px-6 py-2 lg:py-0 lg:min-h-[64px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2">
         <div className="order-1 flex items-center shrink-0 lg:mr-auto">
           <a
