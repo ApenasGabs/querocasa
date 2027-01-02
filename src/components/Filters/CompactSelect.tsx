@@ -28,7 +28,7 @@ const CompactSelect: React.FC<CompactSelectProps> = ({
 }) => {
   return (
     <div
-      className={`relative inline-flex h-[44px] min-h-[44px] min-w-0 items-center justify-between gap-1.5 xl:gap-1 min-[1400px]:gap-1.5 rounded-token-sm border px-2.5 xl:px-1.5 min-[1400px]:px-2.5 text-[14px] xl:text-[12px] min-[1400px]:text-[14px] transition-colors focus-within:ring-2 focus-within:ring-[var(--color-brand-primary)] ${
+      className={`relative inline-flex h-[44px] min-h-[44px] min-w-0 items-center justify-between gap-1.5 xl:gap-1 2xl:gap-1.5 rounded-token-sm border px-2.5 xl:px-1.5 2xl:px-2 text-[14px] xl:text-[12px] 2xl:text-[14px] transition-colors focus-within:ring-2 focus-within:ring-[var(--color-brand-primary)] ${
         isActive
           ? "border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-soft)] text-[var(--color-brand-primary)] font-medium"
           : "border-[var(--color-border-default)] bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] font-normal hover:bg-[var(--color-bg-page)]"
@@ -38,7 +38,7 @@ const CompactSelect: React.FC<CompactSelectProps> = ({
         {displayLabel}
       </span>
       <ChevronDown
-        className={`h-4 w-4 xl:h-3.5 xl:w-3.5 min-[1400px]:h-4 min-[1400px]:w-4 shrink-0 pointer-events-none ${
+        className={`h-4 w-4 xl:h-3.5 xl:w-3.5 2xl:h-4 2xl:w-4 shrink-0 pointer-events-none ${
           isActive
             ? "text-[var(--color-brand-primary)]"
             : "text-[var(--color-text-secondary)]"
