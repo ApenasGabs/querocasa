@@ -28,7 +28,7 @@ const CompactSelect: React.FC<CompactSelectProps> = ({
 }) => {
   return (
     <div
-      className={`relative inline-flex h-[44px] min-h-[44px] min-w-0 items-center justify-between gap-1.5 xl:gap-1 min-[1400px]:gap-1.5 rounded-token-sm border px-2.5 xl:px-1.5 min-[1400px]:px-2.5 text-[14px] xl:text-[12.5px] min-[1400px]:text-[14px] transition-colors focus-within:ring-2 focus-within:ring-[var(--color-brand-primary)] ${
+      className={`relative inline-flex h-[44px] min-h-[44px] min-w-0 items-center justify-between gap-1.5 xl:gap-1 min-[1400px]:gap-1.5 rounded-token-sm border px-2.5 xl:px-1.5 min-[1400px]:px-2.5 text-[14px] xl:text-[12px] min-[1400px]:text-[14px] transition-colors focus-within:ring-2 focus-within:ring-[var(--color-brand-primary)] ${
         isActive
           ? "border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-soft)] text-[var(--color-brand-primary)] font-medium"
           : "border-[var(--color-border-default)] bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] font-normal hover:bg-[var(--color-bg-page)]"

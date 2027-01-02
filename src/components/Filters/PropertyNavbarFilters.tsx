@@ -82,6 +82,7 @@ interface SearchAutocompleteInputProps {
   placeholder?: string;
   className?: string;
   inputClassName?: string;
+  iconClassName?: string;
   onChange: (value: string) => void;
   onSubmit: (overrideQuery?: string) => void;
 }
@@ -92,6 +93,7 @@ const SearchAutocompleteInput: React.FC<SearchAutocompleteInputProps> = ({
   placeholder = "Bairro ou endereço...",
   className = "",
   inputClassName = "",
+  iconClassName = "",
   onChange,
   onSubmit,
 }) => {
@@ -155,7 +157,7 @@ const SearchAutocompleteInput: React.FC<SearchAutocompleteInputProps> = ({
       }}
     >
       <Search
-        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]"
+        className={`pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)] ${iconClassName || "left-3"}`}
         aria-hidden="true"
       />
       <input
@@ -209,7 +211,7 @@ const SearchAutocompleteInput: React.FC<SearchAutocompleteInputProps> = ({
             }
           }
         }}
-        className={`${INPUT_CLASS} w-full pl-9 pr-3 ${inputClassName}`}
+        className={`${INPUT_CLASS} w-full ${inputClassName || "pl-9 pr-3"}`}
       />
 
       {showDropdown && (
@@ -405,9 +407,9 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
         type="button"
         onClick={onToggleMap}
         aria-pressed={showMap}
-        className={`inline-flex h-[44px] min-h-[44px] shrink-0 items-center justify-center gap-2 xl:gap-1.5 min-[1400px]:gap-2 rounded-token-sm border px-3 xl:px-2 min-[1400px]:px-3 text-[14px] xl:text-[12.5px] min-[1400px]:text-[14px] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)] ${baseClasses}`}
+        className={`inline-flex h-[44px] min-h-[44px] shrink-0 items-center justify-center gap-2 xl:gap-1 min-[1400px]:gap-2 rounded-token-sm border px-3 xl:px-2 min-[1400px]:px-3 text-[14px] xl:text-[12px] min-[1400px]:text-[14px] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)] ${baseClasses}`}
       >
-        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <Icon className="h-4 w-4 xl:h-3.5 xl:w-3.5 min-[1400px]:h-4 min-[1400px]:w-4 shrink-0" aria-hidden="true" />
         <span>{label}</span>
       </button>
     );
@@ -420,7 +422,7 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
         onClick={() => applyDraft()}
         className={`inline-flex h-[44px] min-h-[44px] shrink-0 items-center justify-center rounded-token-sm bg-[var(--color-brand-primary)] font-semibold text-[var(--color-brand-on-primary)] whitespace-nowrap hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)] ${
           compactDesktop
-            ? "px-2.5 min-[1400px]:px-3.5 text-[12.5px] min-[1400px]:text-[14px]"
+            ? "px-2 min-[1400px]:px-3.5 text-[12px] min-[1400px]:text-[14px]"
             : "px-3.5 text-[14px]"
         }`}
       >
@@ -431,7 +433,7 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
         onClick={onResetFilters}
         className={`inline-flex h-[44px] min-h-[44px] shrink-0 items-center justify-center rounded-token-sm border border-[var(--color-border-default)] bg-[var(--color-bg-subtle)] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-page)] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)] ${
           compactDesktop
-            ? "px-2 min-[1400px]:px-3 text-[12.5px] min-[1400px]:text-[14px]"
+            ? "px-1.5 min-[1400px]:px-3 text-[12px] min-[1400px]:text-[14px]"
             : "px-3 text-[14px]"
         }`}
       >
@@ -457,7 +459,7 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
         onKeyDown={(e) => {
           if (e.key === "Enter") applyDraft();
         }}
-        className={`${INPUT_CLASS} ${widthClass} ${extraClass} shrink-0 px-2`}
+        className={`${INPUT_CLASS} ${widthClass} ${extraClass || "px-2"} shrink-0`}
       />
       <input
         type="number"
@@ -474,7 +476,7 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
         onKeyDown={(e) => {
           if (e.key === "Enter") applyDraft();
         }}
-        className={`${INPUT_CLASS} ${widthClass} ${extraClass} shrink-0 px-2`}
+        className={`${INPUT_CLASS} ${widthClass} ${extraClass || "px-2"} shrink-0`}
       />
     </>
   );
@@ -482,7 +484,7 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
   return (
     <section
       aria-label="Busca e filtros de imóveis"
-      className="bg-[var(--color-bg-surface)] border-b border-[var(--color-border-subtle)] px-3.5 md:px-6 xl:px-3 min-[1400px]:px-6 py-2.5"
+      className="bg-[var(--color-bg-surface)] border-b border-[var(--color-border-subtle)] px-3.5 md:px-6 xl:px-2.5 min-[1400px]:px-6 py-2.5"
     >
       {/* Desktop (>= 1280px): Single-row filter bar + Mais filtros popover */}
       <div className="hidden xl:flex items-center gap-1 min-[1400px]:gap-1.5 2xl:gap-2">
@@ -490,8 +492,9 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
           value={draft.q}
           locations={locations}
           placeholder="Bairro ou endereço..."
-          className="flex-1 min-w-[140px] max-w-[240px]"
-          inputClassName="xl:text-[12.5px] min-[1400px]:text-[14px]"
+          className="flex-1 min-w-[125px] max-w-[240px]"
+          iconClassName="left-3 xl:left-2 min-[1400px]:left-3"
+          inputClassName="xl:pl-7 xl:pr-1.5 min-[1400px]:pl-9 min-[1400px]:pr-3 xl:text-[12px] min-[1400px]:text-[14px]"
           onChange={(q) => setDraft((prev) => ({ ...prev, q }))}
           onSubmit={(overrideQuery) =>
             applyDraft(
@@ -501,8 +504,8 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
         />
 
         {renderPriceInputs(
-          "w-[84px] min-[1400px]:w-[92px]",
-          "xl:text-[12.5px] min-[1400px]:text-[14px]"
+          "w-[78px] min-[1400px]:w-[92px]",
+          "xl:px-1.5 min-[1400px]:px-2 xl:text-[12px] min-[1400px]:text-[14px]"
         )}
 
         <CompactSelect
@@ -581,7 +584,7 @@ const PropertyNavbarFilters: React.FC<PropertyNavbarFiltersProps> = ({
             aria-haspopup="dialog"
             data-testid="more-filters-button"
             onClick={() => setMoreOpen((prev) => !prev)}
-            className={`inline-flex h-[44px] min-h-[44px] items-center justify-center gap-1.5 xl:gap-1 min-[1400px]:gap-1.5 rounded-token-sm border px-2 min-[1400px]:px-3 text-[12.5px] min-[1400px]:text-[14px] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)] ${
+            className={`inline-flex h-[44px] min-h-[44px] items-center justify-center gap-1.5 xl:gap-1 min-[1400px]:gap-1.5 rounded-token-sm border px-1.5 min-[1400px]:px-3 text-[12px] min-[1400px]:text-[14px] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)] ${
               moreCount > 0 || moreOpen
                 ? "border-[var(--color-brand-primary)] bg-[var(--color-brand-primary-soft)] text-[var(--color-brand-primary)] font-semibold"
                 : "border-[var(--color-border-default)] bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-page)] font-medium"
